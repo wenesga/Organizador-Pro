@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.organizadorpro.data.Configuracao
 import com.organizadorpro.data.Resultado
@@ -99,9 +100,16 @@ fun TelaInicio(
                     Spacer(Modifier.height(Espaco.m))
                     Text("${i.quantidade}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Medium)
                     Text(
-                        "${i.categoria} · ${tamanho(i.bytes)}",
+                        i.categoria,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        tamanho(i.bytes),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
                     )
                 }
             }
@@ -151,9 +159,7 @@ private fun CartaoResumo(
             Text(
                 text = when {
                     r == null -> "Ainda não organizado"
-                    else -> DateUtils.getRelativeDateTimeString(
-                        contexto, r.quando, DateUtils.MINUTE_IN_MILLIS, DateUtils.WEEK_IN_MILLIS, 0,
-                    ).toString() + " · " + c.origens.joinToString { caminhoCurto(it) }
+                    else -> quando(contexto, r.quando) + " · " + c.origens.joinToString { caminhoCurto(it) }
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -169,6 +175,18 @@ private fun CartaoResumo(
                 Text("Organizar")
             }
         }
+    }
+}
+
+/** "Agora", "Hoje, 05:33", "Ontem, 06:00" ou "9 de nov., 06:00". */
+private fun quando(contexto: android.content.Context, t: Long): String {
+    val agora = System.currentTimeMillis()
+    if (agora - t < 60_000) return "Agora"
+    val hora = DateUtils.formatDateTime(contexto, t, DateUtils.FORMAT_SHOW_TIME)
+    return when {
+        DateUtils.isToday(t) -> "Hoje, $hora"
+        DateUtils.isToday(t + DateUtils.DAY_IN_MILLIS) -> "Ontem, $hora"
+        else -> DateUtils.formatDateTime(contexto, t, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH) + ", $hora"
     }
 }
 
