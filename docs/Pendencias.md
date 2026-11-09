@@ -1,0 +1,6 @@
+# Pendências
+
+Corrigir na próxima rodada:
+
+1. Data do último resultado: "Há 0 minuto 05:33" está estranho. Usar "Agora" ou "Hoje, 05:33".
+2. Cartões da tela Início: o tamanho ("2,6 GB") quebra linha junto com o nome. Colocar o tamanho numa linha própria, embaixo do nome.
