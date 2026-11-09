@@ -1,0 +1,243 @@
+package com.organizadorpro.ui.telas
+
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import android.text.format.DateUtils
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerDialog
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.organizadorpro.data.Configuracao
+import com.organizadorpro.data.Resultado
+import com.organizadorpro.ui.ICONE_OUTROS
+import com.organizadorpro.ui.OrganizadorViewModel
+import com.organizadorpro.ui.caminhoCurto
+import com.organizadorpro.ui.icone
+import com.organizadorpro.ui.tamanho
+import com.organizadorpro.ui.theme.COR_OUTROS
+import com.organizadorpro.ui.theme.Espaco
+import com.organizadorpro.ui.theme.corCategoria
+
+@Composable
+fun TelaInicio(
+    c: Configuracao,
+    resultado: Resultado?,
+    permissao: Boolean,
+    organizando: Boolean,
+    vm: OrganizadorViewModel,
+) {
+    var escolherHora by rememberSaveable { mutableStateOf(false) }
+    val itens = resultado?.itens.orEmpty().sortedByDescending { it.quantidade }
+
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(150.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(Espaco.gg),
+        horizontalArrangement = Arrangement.spacedBy(Espaco.m),
+        verticalArrangement = Arrangement.spacedBy(Espaco.m),
+    ) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Text("Organizador", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(vertical = Espaco.m))
+        }
+        if (!permissao) item(span = { GridItemSpan(maxLineSpan) }) { CartaoPermissao() }
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            CartaoResumo(c, resultado, permissao, organizando, vm::organizar)
+        }
+        items(itens, key = { it.categoria }) { i ->
+            val cat = c.categorias.firstOrNull { it.nome == i.categoria }
+            val (fundo, destaque) = corCategoria(cat?.cor ?: COR_OUTROS)
+            Card(colors = CardDefaults.cardColors(containerColor = fundo), shape = MaterialTheme.shapes.large) {
+                Column(Modifier.padding(Espaco.gg)) {
+                    Icon(if (cat == null) ICONE_OUTROS else icone(cat.icone), contentDescription = null, tint = destaque)
+                    Spacer(Modifier.height(Espaco.m))
+                    Text("${i.quantidade}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Medium)
+                    Text(
+                        "${i.categoria} · ${tamanho(i.bytes)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Card(shape = MaterialTheme.shapes.large) {
+                ListItem(
+                    leadingContent = { Icon(Icons.Outlined.Schedule, contentDescription = null) },
+                    headlineContent = { Text("Automático") },
+                    supportingContent = {
+                        TextButton(onClick = { escolherHora = true }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+                            Text("Todo dia às %02d:%02d".format(c.hora, c.minuto))
+                        }
+                    },
+                    trailingContent = { Switch(checked = c.automatico, onCheckedChange = vm::definirAutomatico) },
+                    colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                )
+            }
+        }
+    }
+
+    if (escolherHora) DialogoHora(c.hora, c.minuto, { escolherHora = false }) { h, m ->
+        vm.definirHorario(h, m)
+        escolherHora = false
+    }
+}
+
+@Composable
+private fun CartaoResumo(
+    c: Configuracao,
+    r: Resultado?,
+    permissao: Boolean,
+    organizando: Boolean,
+    organizar: () -> Unit,
+) {
+    val contexto = LocalContext.current
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        shape = MaterialTheme.shapes.large,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(Espaco.xg),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Anel(c, r)
+            Spacer(Modifier.height(Espaco.g))
+            Text(
+                text = when {
+                    r == null -> "Ainda não organizado"
+                    else -> DateUtils.getRelativeDateTimeString(
+                        contexto, r.quando, DateUtils.MINUTE_IN_MILLIS, DateUtils.WEEK_IN_MILLIS, 0,
+                    ).toString() + " · " + c.origens.joinToString { caminhoCurto(it) }
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+            Spacer(Modifier.height(Espaco.gg))
+            Button(onClick = organizar, enabled = permissao && !organizando, modifier = Modifier.height(48.dp)) {
+                if (organizando) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                } else {
+                    Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                }
+                Spacer(Modifier.width(Espaco.m))
+                Text("Organizar")
+            }
+        }
+    }
+}
+
+/** Anel com a parte de cada categoria no último resultado e o total no meio. */
+@Composable
+private fun Anel(c: Configuracao, r: Resultado?) {
+    val itens = r?.itens.orEmpty()
+    val total = r?.total ?: 0
+    val progresso by animateFloatAsState(if (r == null) 0f else 1f, tween(700), label = "anel")
+    val partes = itens.map { i ->
+        val cor = corCategoria(c.categorias.firstOrNull { it.nome == i.categoria }?.cor ?: COR_OUTROS).second
+        cor to i.quantidade.toFloat() / total.coerceAtLeast(1)
+    }
+    val trilho = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.12f)
+    Box(Modifier.size(132.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(132.dp)) {
+            val esp = 14.dp.toPx()
+            val s = Size(size.width - esp, size.height - esp)
+            val o = Offset(esp / 2, esp / 2)
+            drawArc(trilho, 0f, 360f, false, o, s, style = Stroke(esp))
+            var inicio = -90f
+            partes.forEach { (cor, fr) ->
+                val varre = 360f * fr * progresso
+                drawArc(cor, inicio, (varre - 3f).coerceAtLeast(0.5f), false, o, s, style = Stroke(esp, cap = StrokeCap.Butt))
+                inicio += varre
+            }
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("$total", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Text(if (total == 1) "arquivo" else "arquivos", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer)
+        }
+    }
+}
+
+@Composable
+fun CartaoPermissao() {
+    val contexto = LocalContext.current
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+        shape = MaterialTheme.shapes.large,
+    ) {
+        Row(Modifier.padding(Espaco.gg), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
+            Spacer(Modifier.width(Espaco.g))
+            Text(
+                "Acesso aos arquivos desligado",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = {
+                contexto.startActivity(
+                    Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${contexto.packageName}")),
+                )
+            }) { Text("Permitir") }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DialogoHora(hora: Int, minuto: Int, fechar: () -> Unit, ok: (Int, Int) -> Unit) {
+    val estado = rememberTimePickerState(hora, minuto, is24Hour = true)
+    TimePickerDialog(
+        onDismissRequest = fechar,
+        confirmButton = { TextButton(onClick = { ok(estado.hour, estado.minute) }) { Text("OK") } },
+        dismissButton = { TextButton(onClick = fechar) { Text("Cancelar") } },
+        title = { Text("Horário") },
+    ) { TimePicker(estado) }
+}

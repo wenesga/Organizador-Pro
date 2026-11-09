@@ -1,0 +1,92 @@
+package com.organizadorpro.data
+
+import android.content.Context
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import org.json.JSONArray
+import org.json.JSONObject
+
+private val Context.dados by preferencesDataStore("organizador")
+
+/** Guarda a configuração e o último resultado em JSON no DataStore. */
+class Repositorio(private val contexto: Context) {
+
+    private val chaveConfig = stringPreferencesKey("config")
+    private val chaveResultado = stringPreferencesKey("resultado")
+
+    val configuracao: Flow<Configuracao> = contexto.dados.data.map { p ->
+        p[chaveConfig]?.let(::lerConfig) ?: configuracaoPadrao()
+    }
+
+    val resultado: Flow<Resultado?> = contexto.dados.data.map { p -> p[chaveResultado]?.let(::lerResultado) }
+
+    suspend fun config(): Configuracao = configuracao.first()
+
+    suspend fun alterar(mudanca: (Configuracao) -> Configuracao) {
+        contexto.dados.edit { p ->
+            val atual = p[chaveConfig]?.let(::lerConfig) ?: configuracaoPadrao()
+            p[chaveConfig] = gravarConfig(mudanca(atual))
+        }
+    }
+
+    suspend fun salvarResultado(r: Resultado) {
+        contexto.dados.edit { it[chaveResultado] = gravarResultado(r) }
+    }
+
+    private fun gravarConfig(c: Configuracao): String = JSONObject().apply {
+        put("categorias", JSONArray().apply {
+            c.categorias.forEach { k ->
+                put(JSONObject().apply {
+                    put("id", k.id); put("nome", k.nome); put("icone", k.icone); put("cor", k.cor)
+                    put("extensoes", JSONArray(k.extensoes))
+                })
+            }
+        })
+        put("origens", JSONArray(c.origens))
+        put("destino", c.destino)
+        put("automatico", c.automatico)
+        put("hora", c.hora); put("minuto", c.minuto)
+        put("apagarVazias", c.apagarVazias); put("notificar", c.notificar); put("incluirSubpastas", c.incluirSubpastas)
+    }.toString()
+
+    private fun lerConfig(texto: String): Configuracao? = runCatching {
+        val j = JSONObject(texto)
+        val cats = j.getJSONArray("categorias").let { a ->
+            (0 until a.length()).map { i ->
+                val k = a.getJSONObject(i)
+                Categoria(k.getString("id"), k.getString("nome"), k.getJSONArray("extensoes").strings(), k.getString("icone"), k.getInt("cor"))
+            }
+        }
+        Configuracao(
+            categorias = cats,
+            origens = j.getJSONArray("origens").strings(),
+            destino = j.optString("destino"),
+            automatico = j.optBoolean("automatico"),
+            hora = j.optInt("hora", 6), minuto = j.optInt("minuto"),
+            apagarVazias = j.optBoolean("apagarVazias", true), notificar = j.optBoolean("notificar", true),
+            incluirSubpastas = j.optBoolean("incluirSubpastas"),
+        )
+    }.getOrNull()
+
+    private fun gravarResultado(r: Resultado) = JSONObject().apply {
+        put("quando", r.quando)
+        put("itens", JSONArray().apply {
+            r.itens.forEach { put(JSONObject().put("categoria", it.categoria).put("quantidade", it.quantidade).put("bytes", it.bytes)) }
+        })
+    }.toString()
+
+    private fun lerResultado(texto: String): Resultado? = runCatching {
+        val j = JSONObject(texto)
+        val a = j.getJSONArray("itens")
+        Resultado(j.getLong("quando"), (0 until a.length()).map { i ->
+            val o = a.getJSONObject(i)
+            ItemResultado(o.getString("categoria"), o.getInt("quantidade"), o.getLong("bytes"))
+        })
+    }.getOrNull()
+
+    private fun JSONArray.strings() = (0 until length()).map { getString(it) }
+}

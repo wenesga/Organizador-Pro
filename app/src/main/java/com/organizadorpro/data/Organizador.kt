@@ -1,0 +1,100 @@
+package com.organizadorpro.data
+
+import android.content.Context
+import android.media.MediaScannerConnection
+import java.io.File
+
+/**
+ * Move os arquivos soltos de cada pasta de origem para a subpasta da sua categoria.
+ * O que não tem categoria vai para [NOME_OUTROS]. Só olha o primeiro nível da pasta.
+ */
+class Organizador(private val contexto: Context) {
+
+    fun organizar(config: Configuracao): Resultado {
+        val contagem = linkedMapOf<String, Pair<Int, Long>>()
+        val movidos = mutableListOf<String>()
+        val removidos = mutableListOf<String>()
+        // Extensões mais longas primeiro, para "prj.xml" ganhar de "xml".
+        val regras = config.categorias
+            .flatMap { c -> c.extensoes.map { it.trim().trimStart('.').lowercase() to c.nome } }
+            .filter { it.first.isNotEmpty() }
+            .sortedByDescending { it.first.length }
+        val nomesCategorias = config.categorias.map { it.nome }.toSet() + NOME_OUTROS
+        val agora = System.currentTimeMillis()
+
+        for (caminho in config.origens) {
+            val origem = File(caminho)
+            val destino = if (config.destino.isBlank()) origem else File(config.destino)
+            if (!origem.isDirectory) continue
+            // Pastas das categorias ficam de fora da busca, para não mexer no que já foi organizado.
+            val protegidas = nomesCategorias.map { File(destino, it).canonicalPath }.toSet() + destino.canonicalPath
+            val subpastas = mutableListOf<File>()
+            val arquivos = if (config.incluirSubpastas) {
+                origem.walkTopDown()
+                    .onEnter { d -> d == origem || (!d.name.startsWith(".") && d.canonicalPath !in protegidas).also { if (it) subpastas += d } }
+                    .filter { it.isFile }
+                    .toList()
+            } else {
+                origem.listFiles()?.toList().orEmpty()
+            }
+            for (arq in arquivos) {
+                if (!arq.isFile || ignorar(arq, agora)) continue
+                val nome = arq.name.lowercase()
+                val categoria = regras.firstOrNull { nome.endsWith(".${it.first}") }?.second ?: NOME_OUTROS
+                val pasta = File(destino, categoria).apply { mkdirs() }
+                val alvo = livre(File(pasta, arq.name))
+                val tamanho = arq.length()
+                if (mover(arq, alvo)) {
+                    val (q, b) = contagem[categoria] ?: (0 to 0L)
+                    contagem[categoria] = (q + 1) to (b + tamanho)
+                    removidos += arq.absolutePath
+                    movidos += alvo.absolutePath
+                }
+            }
+            if (config.apagarVazias) {
+                // Das mais fundas para as de cima, para a pasta-mãe esvaziar junto.
+                subpastas.sortedByDescending { it.absolutePath.length }.forEach { d ->
+                    if (d != origem && d.list()?.isEmpty() == true) d.delete()
+                }
+                nomesCategorias.forEach { n ->
+                    val p = File(destino, n)
+                    if (p.isDirectory && p.list()?.isEmpty() == true) p.delete()
+                }
+            }
+        }
+        if (movidos.isNotEmpty()) {
+            MediaScannerConnection.scanFile(contexto, (removidos + movidos).toTypedArray(), null, null)
+        }
+        return Resultado(agora, contagem.map { (k, v) -> ItemResultado(k, v.first, v.second) })
+    }
+
+    /** Ignora ocultos, downloads em andamento e arquivos alterados no último minuto. */
+    private fun ignorar(f: File, agora: Long): Boolean {
+        val n = f.name.lowercase()
+        return n.startsWith(".") ||
+            listOf(".crdownload", ".part", ".tmp", ".download", ".pending").any { n.endsWith(it) } ||
+            n.startsWith(".pending-") ||
+            agora - f.lastModified() < 60_000
+    }
+
+    /** "foto.jpg" vira "foto (1).jpg" se já existir. */
+    private fun livre(f: File): File {
+        if (!f.exists()) return f
+        val base = f.nameWithoutExtension
+        val ext = f.extension.let { if (it.isEmpty()) "" else ".$it" }
+        var i = 1
+        while (true) {
+            val c = File(f.parentFile, "$base ($i)$ext")
+            if (!c.exists()) return c
+            i++
+        }
+    }
+
+    private fun mover(de: File, para: File): Boolean {
+        if (de.renameTo(para)) return true
+        return runCatching {
+            de.copyTo(para)
+            if (para.length() == de.length()) de.delete() else { para.delete(); false }
+        }.getOrDefault(false)
+    }
+}

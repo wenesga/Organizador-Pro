@@ -1,0 +1,97 @@
+package com.organizadorpro.ui
+
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.organizadorpro.ui.telas.TelaCategorias
+import com.organizadorpro.ui.telas.TelaInicio
+import com.organizadorpro.ui.telas.TelaPastas
+
+private enum class Aba(val rotulo: String, val cheio: ImageVector, val vazio: ImageVector) {
+    INICIO("Início", Icons.Filled.Home, Icons.Outlined.Home),
+    CATEGORIAS("Categorias", Icons.Filled.Category, Icons.Outlined.Category),
+    PASTAS("Pastas", Icons.Filled.Folder, Icons.Outlined.Folder),
+}
+
+@Composable
+fun App(vm: OrganizadorViewModel = viewModel()) {
+    var aba by rememberSaveable { mutableStateOf(Aba.INICIO) }
+    val snack = remember { SnackbarHostState() }
+    val config by vm.config.collectAsStateWithLifecycle()
+    val resultado by vm.resultado.collectAsStateWithLifecycle()
+    val permissao by vm.permissao.collectAsStateWithLifecycle()
+    val organizando by vm.organizando.collectAsStateWithLifecycle()
+    val espaco by vm.espaco.collectAsStateWithLifecycle()
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.conferirPermissao() }
+    LaunchedEffect(Unit) { vm.avisos.collect { snack.showSnackbar(it) } }
+
+    val pedirNotificacao = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= 33) pedirNotificacao.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snack) },
+        bottomBar = {
+            NavigationBar {
+                Aba.entries.forEach { a ->
+                    NavigationBarItem(
+                        selected = aba == a,
+                        onClick = { aba = a },
+                        icon = { Icon(if (aba == a) a.cheio else a.vazio, contentDescription = null) },
+                        label = { Text(a.rotulo) },
+                    )
+                }
+            }
+        },
+    ) { margens ->
+        val c = config ?: return@Scaffold
+        AnimatedContent(
+            targetState = aba,
+            transitionSpec = { fadeIn(tween(220, delayMillis = 90)) togetherWith fadeOut(tween(90)) },
+            modifier = Modifier.padding(margens),
+            label = "aba",
+        ) { atual ->
+            when (atual) {
+                Aba.INICIO -> TelaInicio(c, resultado, permissao, organizando, vm)
+                Aba.CATEGORIAS -> TelaCategorias(c, espaco, vm)
+                Aba.PASTAS -> TelaPastas(c, permissao, vm)
+            }
+        }
+    }
+}
