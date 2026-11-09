@@ -1,6 +1,13 @@
 package com.organizadorpro.ui.theme
 
+import android.app.Activity
 import android.os.Build
+import androidx.compose.material3.ColorScheme
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import com.organizadorpro.data.CorDestaque
+import com.organizadorpro.data.ModoTema
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -15,17 +22,40 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
-private val Escuro = darkColorScheme(
-    primary = Color(0xFFB9C8FF), onPrimary = Color(0xFF0F1D4A),
-    primaryContainer = Color(0xFF26314D), onPrimaryContainer = Color(0xFFDBE2FF),
-    background = Color(0xFF0F1115), surface = Color(0xFF0F1115),
-    surfaceContainerLow = Color(0xFF15181D), surfaceContainer = Color(0xFF181B21),
-    surfaceContainerHigh = Color(0xFF1F232A),
+/** Tons de uma cor de destaque: principal e recipiente, no claro e no escuro. */
+private class Paleta(
+    val claro: Long, val claroRecipiente: Long, val claroNoRecipiente: Long,
+    val escuro: Long, val escuroNo: Long, val escuroRecipiente: Long, val escuroNoRecipiente: Long,
 )
-private val Claro = lightColorScheme(
-    primary = Color(0xFF2F5BD3), onPrimary = Color.White,
-    primaryContainer = Color(0xFFDBE2FF), onPrimaryContainer = Color(0xFF0C2A7A),
+
+private val Paletas = mapOf(
+    CorDestaque.AZUL to Paleta(0xFF2F5BD3, 0xFFDBE2FF, 0xFF0C2A7A, 0xFFB9C8FF, 0xFF0F1D4A, 0xFF2A3F86, 0xFFDBE2FF),
+    CorDestaque.VERDE to Paleta(0xFF0E7C5A, 0xFFC8F0DD, 0xFF00382A, 0xFF7FDBB4, 0xFF003828, 0xFF0F4D3A, 0xFFC8F0DD),
+    CorDestaque.LARANJA to Paleta(0xFFB4561A, 0xFFFFDBC8, 0xFF3D1600, 0xFFFFB68C, 0xFF4A1F00, 0xFF6B3410, 0xFFFFDBC8),
+    CorDestaque.ROXO to Paleta(0xFF7A3FC0, 0xFFEEDCFF, 0xFF2B0052, 0xFFD8B9FF, 0xFF41106F, 0xFF5B2E92, 0xFFEEDCFF),
+    CorDestaque.VERMELHO to Paleta(0xFFB3261E, 0xFFFFDAD5, 0xFF410001, 0xFFFFB4AA, 0xFF690003, 0xFF8C1D18, 0xFFFFDAD5),
 )
+
+/** Cor mostrada no círculo de escolha. */
+fun amostra(c: CorDestaque): Color = Color(Paletas[c]?.claro ?: 0xFF2F5BD3)
+
+private fun esquema(cor: CorDestaque, escuro: Boolean): ColorScheme {
+    val p = Paletas[cor] ?: Paletas.getValue(CorDestaque.AZUL)
+    return if (escuro) darkColorScheme(
+        primary = Color(p.escuro), onPrimary = Color(p.escuroNo),
+        primaryContainer = Color(p.escuroRecipiente), onPrimaryContainer = Color(p.escuroNoRecipiente),
+        secondary = Color(p.escuro), secondaryContainer = Color(p.escuroRecipiente),
+        onSecondaryContainer = Color(p.escuroNoRecipiente),
+        background = Color(0xFF0F1115), surface = Color(0xFF0F1115),
+        surfaceContainerLow = Color(0xFF15181D), surfaceContainer = Color(0xFF181B21),
+        surfaceContainerHigh = Color(0xFF1F232A), surfaceContainerHighest = Color(0xFF292D35),
+    ) else lightColorScheme(
+        primary = Color(p.claro), onPrimary = Color.White,
+        primaryContainer = Color(p.claroRecipiente), onPrimaryContainer = Color(p.claroNoRecipiente),
+        secondary = Color(p.claro), secondaryContainer = Color(p.claroRecipiente),
+        onSecondaryContainer = Color(p.claroNoRecipiente),
+    )
+}
 
 private val Formas = Shapes(
     small = RoundedCornerShape(8.dp),
@@ -69,15 +99,30 @@ fun corCategoria(indice: Int): Pair<Color, Color> {
 }
 
 @Composable
-fun TemaOrganizador(content: @Composable () -> Unit) {
-    val escuro = isSystemInDarkTheme()
-    val esquema = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val c = LocalContext.current
-            if (escuro) dynamicDarkColorScheme(c) else dynamicLightColorScheme(c)
+fun TemaOrganizador(
+    modo: ModoTema = ModoTema.SISTEMA,
+    cor: CorDestaque = CorDestaque.AZUL,
+    content: @Composable () -> Unit,
+) {
+    val escuro = when (modo) {
+        ModoTema.SISTEMA -> isSystemInDarkTheme()
+        ModoTema.CLARO -> false
+        ModoTema.ESCURO -> true
+    }
+    val esquema = if (cor == CorDestaque.AUTOMATICA && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val c = LocalContext.current
+        if (escuro) dynamicDarkColorScheme(c) else dynamicLightColorScheme(c)
+    } else {
+        esquema(cor, escuro)
+    }
+    val view = LocalView.current
+    if (!view.isInEditMode) SideEffect {
+        (view.context as? Activity)?.window?.let { janela ->
+            WindowCompat.getInsetsController(janela, view).apply {
+                isAppearanceLightStatusBars = !escuro
+                isAppearanceLightNavigationBars = !escuro
+            }
         }
-        escuro -> Escuro
-        else -> Claro
     }
     MaterialTheme(colorScheme = esquema, shapes = Formas, content = content)
 }

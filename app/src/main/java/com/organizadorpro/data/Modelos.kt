@@ -21,7 +21,15 @@ data class Configuracao(
     val notificar: Boolean,
     /** Também procura arquivos dentro das subpastas que não são categorias. */
     val incluirSubpastas: Boolean,
+    val modoTema: ModoTema,
+    val corDestaque: CorDestaque,
 )
+
+enum class ModoTema(val rotulo: String) { SISTEMA("Sistema"), CLARO("Claro"), ESCURO("Escuro") }
+
+enum class CorDestaque(val rotulo: String) {
+    AUTOMATICA("Automática"), AZUL("Azul"), VERDE("Verde"), LARANJA("Laranja"), ROXO("Roxo"), VERMELHO("Vermelho"),
+}
 
 data class ItemResultado(val categoria: String, val quantidade: Int, val bytes: Long)
 
@@ -56,4 +64,6 @@ fun configuracaoPadrao() = Configuracao(
     apagarVazias = true,
     notificar = true,
     incluirSubpastas = false,
+    modoTema = ModoTema.SISTEMA,
+    corDestaque = CorDestaque.AZUL,
 )

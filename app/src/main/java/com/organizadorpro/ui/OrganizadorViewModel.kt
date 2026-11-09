@@ -96,6 +96,8 @@ class OrganizadorViewModel(app: Application) : AndroidViewModel(app) {
     fun definirApagarVazias(v: Boolean) = alterar { it.copy(apagarVazias = v) }
     fun definirNotificar(v: Boolean) = alterar { it.copy(notificar = v) }
     fun definirIncluirSubpastas(v: Boolean) = alterar { it.copy(incluirSubpastas = v) }
+    fun definirModoTema(m: com.organizadorpro.data.ModoTema) = alterar { it.copy(modoTema = m) }
+    fun definirCorDestaque(c: com.organizadorpro.data.CorDestaque) = alterar { it.copy(corDestaque = c) }
 
     fun adicionarOrigem(caminho: String) = alterar("Pasta adicionada") {
         if (caminho in it.origens) it else it.copy(origens = it.origens + caminho)

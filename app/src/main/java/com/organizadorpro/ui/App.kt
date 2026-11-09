@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.organizadorpro.ui.telas.TelaCategorias
+import com.organizadorpro.ui.telas.TelaConfiguracoes
 import com.organizadorpro.ui.telas.TelaInicio
 import com.organizadorpro.ui.telas.TelaPastas
 
@@ -65,7 +66,15 @@ fun App(vm: OrganizadorViewModel = viewModel()) {
         if (Build.VERSION.SDK_INT >= 33) pedirNotificacao.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
-    Scaffold(
+    var configAberta by rememberSaveable { mutableStateOf(false) }
+    AnimatedContent(
+        targetState = configAberta,
+        transitionSpec = { fadeIn(tween(220, delayMillis = 90)) togetherWith fadeOut(tween(90)) },
+        label = "config",
+    ) { aberta ->
+    if (aberta) {
+        config?.let { TelaConfiguracoes(it, vm) { configAberta = false } }
+    } else Scaffold(
         snackbarHost = { SnackbarHost(snack) },
         bottomBar = {
             NavigationBar {
@@ -88,10 +97,11 @@ fun App(vm: OrganizadorViewModel = viewModel()) {
             label = "aba",
         ) { atual ->
             when (atual) {
-                Aba.INICIO -> TelaInicio(c, resultado, permissao, organizando, vm)
+                Aba.INICIO -> TelaInicio(c, resultado, permissao, organizando, vm) { configAberta = true }
                 Aba.CATEGORIAS -> TelaCategorias(c, espaco, vm)
                 Aba.PASTAS -> TelaPastas(c, permissao, vm)
             }
         }
+    }
     }
 }

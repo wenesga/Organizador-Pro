@@ -51,6 +51,7 @@ class Repositorio(private val contexto: Context) {
         put("automatico", c.automatico)
         put("hora", c.hora); put("minuto", c.minuto)
         put("apagarVazias", c.apagarVazias); put("notificar", c.notificar); put("incluirSubpastas", c.incluirSubpastas)
+        put("modoTema", c.modoTema.name); put("corDestaque", c.corDestaque.name)
     }.toString()
 
     private fun lerConfig(texto: String): Configuracao? = runCatching {
@@ -69,6 +70,8 @@ class Repositorio(private val contexto: Context) {
             hora = j.optInt("hora", 6), minuto = j.optInt("minuto"),
             apagarVazias = j.optBoolean("apagarVazias", true), notificar = j.optBoolean("notificar", true),
             incluirSubpastas = j.optBoolean("incluirSubpastas"),
+            modoTema = runCatching { ModoTema.valueOf(j.optString("modoTema")) }.getOrDefault(ModoTema.SISTEMA),
+            corDestaque = runCatching { CorDestaque.valueOf(j.optString("corDestaque")) }.getOrDefault(CorDestaque.AZUL),
         )
     }.getOrNull()
 

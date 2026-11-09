@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -74,6 +75,7 @@ fun TelaInicio(
     permissao: Boolean,
     organizando: Boolean,
     vm: OrganizadorViewModel,
+    abrirConfig: () -> Unit,
 ) {
     var escolherHora by rememberSaveable { mutableStateOf(false) }
     val itens = resultado?.itens.orEmpty().sortedByDescending { it.quantidade }
@@ -85,7 +87,13 @@ fun TelaInicio(
         verticalArrangement = Arrangement.spacedBy(Espaco.m),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Text("Organizador", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(vertical = Espaco.m))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Organizador", style = MaterialTheme.typography.headlineMedium,
+                    modifier = Modifier.weight(1f).padding(vertical = Espaco.m))
+                androidx.compose.material3.IconButton(onClick = abrirConfig) {
+                    Icon(androidx.compose.material.icons.Icons.Outlined.Settings, contentDescription = "Configurações")
+                }
+            }
         }
         if (!permissao) item(span = { GridItemSpan(maxLineSpan) }) { CartaoPermissao() }
         item(span = { GridItemSpan(maxLineSpan) }) {
@@ -193,7 +201,8 @@ private fun quando(contexto: android.content.Context, t: Long): String {
 /** Anel com a parte de cada categoria no último resultado e o total no meio. */
 @Composable
 private fun Anel(c: Configuracao, r: Resultado?) {
-    val itens = r?.itens.orEmpty()
+    // Mesma ordem dos cartões: do maior para o menor, a partir do topo, no sentido horário.
+    val itens = r?.itens.orEmpty().sortedByDescending { it.quantidade }
     val total = r?.total ?: 0
     val progresso by animateFloatAsState(if (r == null) 0f else 1f, tween(700), label = "anel")
     val partes = itens.map { i ->
