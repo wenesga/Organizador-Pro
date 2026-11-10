@@ -78,6 +78,7 @@ fun TelaInicio(
     abrirConfig: () -> Unit,
 ) {
     var escolherHora by rememberSaveable { mutableStateOf(false) }
+    var aberta by rememberSaveable { mutableStateOf<String?>(null) }
     val itens = resultado?.itens.orEmpty().sortedByDescending { it.quantidade }
 
     LazyVerticalGrid(
@@ -102,7 +103,11 @@ fun TelaInicio(
         items(itens, key = { it.categoria }) { i ->
             val cat = c.categorias.firstOrNull { it.nome == i.categoria }
             val (fundo, destaque) = corCategoria(cat?.cor ?: COR_OUTROS)
-            Card(colors = CardDefaults.cardColors(containerColor = fundo), shape = MaterialTheme.shapes.large) {
+            Card(
+                onClick = { if (i.arquivos.isNotEmpty()) aberta = i.categoria },
+                colors = CardDefaults.cardColors(containerColor = fundo),
+                shape = MaterialTheme.shapes.large,
+            ) {
                 Column(Modifier.padding(Espaco.gg)) {
                     Icon(if (cat == null) ICONE_OUTROS else icone(cat.icone), contentDescription = null, tint = destaque)
                     Spacer(Modifier.height(Espaco.m))
@@ -138,6 +143,8 @@ fun TelaInicio(
             }
         }
     }
+
+    itens.firstOrNull { it.categoria == aberta }?.let { ListaOrganizados(it) { aberta = null } }
 
     if (escolherHora) DialogoHora(c.hora, c.minuto, { escolherHora = false }) { h, m ->
         vm.definirHorario(h, m)

@@ -78,7 +78,12 @@ class Repositorio(private val contexto: Context) {
     private fun gravarResultado(r: Resultado) = JSONObject().apply {
         put("quando", r.quando)
         put("itens", JSONArray().apply {
-            r.itens.forEach { put(JSONObject().put("categoria", it.categoria).put("quantidade", it.quantidade).put("bytes", it.bytes)) }
+            r.itens.forEach { i ->
+                put(JSONObject().put("categoria", i.categoria).put("quantidade", i.quantidade).put("bytes", i.bytes)
+                    .put("arquivos", JSONArray().apply {
+                        i.arquivos.forEach { put(JSONObject().put("nome", it.nome).put("pasta", it.pasta)) }
+                    }))
+            }
         })
     }.toString()
 
@@ -87,7 +92,14 @@ class Repositorio(private val contexto: Context) {
         val a = j.getJSONArray("itens")
         Resultado(j.getLong("quando"), (0 until a.length()).map { i ->
             val o = a.getJSONObject(i)
-            ItemResultado(o.getString("categoria"), o.getInt("quantidade"), o.getLong("bytes"))
+            val arq = o.optJSONArray("arquivos")
+            ItemResultado(
+                o.getString("categoria"), o.getInt("quantidade"), o.getLong("bytes"),
+                (0 until (arq?.length() ?: 0)).map { k ->
+                    val f = arq!!.getJSONObject(k)
+                    ArquivoMovido(f.getString("nome"), f.getString("pasta"))
+                },
+            )
         })
     }.getOrNull()
 

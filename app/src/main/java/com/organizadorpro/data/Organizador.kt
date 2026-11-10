@@ -12,6 +12,7 @@ class Organizador(private val contexto: Context) {
 
     fun organizar(config: Configuracao): Resultado {
         val contagem = linkedMapOf<String, Pair<Int, Long>>()
+        val listas = linkedMapOf<String, MutableList<ArquivoMovido>>()
         val movidos = mutableListOf<String>()
         val removidos = mutableListOf<String>()
         // Extensões mais longas primeiro, para "prj.xml" ganhar de "xml".
@@ -47,6 +48,9 @@ class Organizador(private val contexto: Context) {
                 if (mover(arq, alvo)) {
                     val (q, b) = contagem[categoria] ?: (0 to 0L)
                     contagem[categoria] = (q + 1) to (b + tamanho)
+                    listas.getOrPut(categoria) { mutableListOf() }.let {
+                        if (it.size < LIMITE_LISTA) it += ArquivoMovido(alvo.name, pasta.absolutePath)
+                    }
                     removidos += arq.absolutePath
                     movidos += alvo.absolutePath
                 }
@@ -65,7 +69,7 @@ class Organizador(private val contexto: Context) {
         if (movidos.isNotEmpty()) {
             MediaScannerConnection.scanFile(contexto, (removidos + movidos).toTypedArray(), null, null)
         }
-        return Resultado(agora, contagem.map { (k, v) -> ItemResultado(k, v.first, v.second) })
+        return Resultado(agora, contagem.map { (k, v) -> ItemResultado(k, v.first, v.second, listas[k].orEmpty()) })
     }
 
     /** Ignora ocultos, downloads em andamento e arquivos alterados no último minuto. */

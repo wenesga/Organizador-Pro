@@ -31,7 +31,18 @@ enum class CorDestaque(val rotulo: String) {
     AUTOMATICA("Automática"), AZUL("Azul"), VERDE("Verde"), LARANJA("Laranja"), ROXO("Roxo"), VERMELHO("Vermelho"),
 }
 
-data class ItemResultado(val categoria: String, val quantidade: Int, val bytes: Long)
+/** Arquivo movido na última organização: o nome que ficou e a pasta onde está. */
+data class ArquivoMovido(val nome: String, val pasta: String)
+
+data class ItemResultado(
+    val categoria: String,
+    val quantidade: Int,
+    val bytes: Long,
+    val arquivos: List<ArquivoMovido> = emptyList(),
+)
+
+/** Quantos nomes por categoria ficam guardados; o resto só entra na contagem. */
+const val LIMITE_LISTA = 300
 
 data class Resultado(val quando: Long, val itens: List<ItemResultado>) {
     val total: Int get() = itens.sumOf { it.quantidade }
