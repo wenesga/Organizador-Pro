@@ -1,6 +1,7 @@
 package com.organizadorpro.ui.telas
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -30,7 +31,9 @@ fun ListaOrganizados(item: ItemResultado, fechar: () -> Unit) {
         onDismissRequest = fechar,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
-        Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
+        // Lista longa: altura fixa. Sem isso, a folha recalculava o tamanho a cada linha nova e tremia ao rolar.
+        val altura = if (item.arquivos.size > 6) Modifier.fillMaxHeight(0.9f) else Modifier
+        Column(Modifier.fillMaxWidth().then(altura).navigationBarsPadding()) {
             Text(
                 item.categoria,
                 style = MaterialTheme.typography.titleLarge,
@@ -42,7 +45,7 @@ fun ListaOrganizados(item: ItemResultado, fechar: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = Espaco.xg, vertical = Espaco.p),
             )
-            LazyColumn {
+            LazyColumn(Modifier.weight(1f, fill = false)) {
                 items(item.arquivos) { a ->
                     ListItem(
                         headlineContent = { Text(a.nome, maxLines = 1, overflow = TextOverflow.Ellipsis) },
