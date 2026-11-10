@@ -40,15 +40,15 @@ private val Paletas = mapOf(
 
 /** Cor mostrada no círculo de escolha. */
 fun amostra(c: CorDestaque, escuro: Boolean = false): Color {
+    // A cor que domina o tema na tela é a do cartão grande do Início, então o círculo mostra essa.
     val p = Paletas[c]
-    return Color((if (escuro) p?.escuro else p?.claro) ?: 0xFF2F5BD3)
+    return Color((if (escuro) p?.escuroRecipiente else p?.claroRecipiente) ?: 0xFF2A3F86)
 }
 
 /** Cor que a opção Automática usa agora, para o círculo de escolha mostrar a cor real. */
 fun amostraAutomatica(c: Context, escuro: Boolean): Color =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        if (escuro) destaqueVivo(c.getColor(android.R.color.system_accent1_300))
-        else Color(c.getColor(android.R.color.system_accent1_600))
+        (if (escuro) dynamicDarkColorScheme(c) else dynamicLightColorScheme(c)).primaryContainer
     } else {
         Color(0xFF888888)
     }

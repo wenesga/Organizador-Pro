@@ -67,7 +67,7 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
         ModoTema.SISTEMA -> isSystemInDarkTheme()
     }
     val contexto = LocalContext.current
-    val sobre = if (escuro) Color(0xFF1A1A1A) else Color.White
+    val sobre = if (escuro) Color.White else Color(0xFF1A1A1A)
 
     Scaffold(
         topBar = {
