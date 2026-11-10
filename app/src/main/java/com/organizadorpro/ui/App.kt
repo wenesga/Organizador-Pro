@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Category
@@ -34,6 +35,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.Lifecycle
@@ -116,6 +118,9 @@ fun App(vm: OrganizadorViewModel = viewModel()) {
             state = paginas,
             modifier = Modifier.padding(margens),
             beyondViewportPageCount = Aba.entries.size,
+            verticalAlignment = Alignment.Top,
+            // Na tela larga do tablet, passar de aba exigia arrastar mais da metade; agora basta um quarto.
+            flingBehavior = PagerDefaults.flingBehavior(state = paginas, snapPositionalThreshold = 0.25f),
         ) { pagina ->
             when (Aba.entries[pagina]) {
                 Aba.INICIO -> TelaInicio(c, resultado, permissao, organizando, vm) { configAberta = true }
