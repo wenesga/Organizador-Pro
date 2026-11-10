@@ -70,8 +70,18 @@ fun App(vm: OrganizadorViewModel = viewModel()) {
     }
 
     var configAberta by rememberSaveable { mutableStateOf(false) }
-    // Voltar nas outras abas leva ao Início; só dali o gesto sai do app.
-    BackHandler(enabled = aba != Aba.INICIO && !configAberta) { aba = Aba.INICIO }
+    // Voltar segue o caminho da pessoa: volta à aba de onde ela veio. Sem caminho, sai do app.
+    var trilha by rememberSaveable { mutableStateOf(arrayListOf<Int>()) }
+    fun mudar(nova: Aba) {
+        if (nova == aba) return
+        val i = trilha.lastIndexOf(nova.ordinal)
+        trilha = ArrayList(if (i >= 0) trilha.take(i) else trilha + aba.ordinal)
+        aba = nova
+    }
+    BackHandler(enabled = trilha.isNotEmpty() && !configAberta) {
+        aba = Aba.entries[trilha.last()]
+        trilha = ArrayList(trilha.dropLast(1))
+    }
     AnimatedContent(
         targetState = configAberta,
         transitionSpec = { fadeIn(tween(220, delayMillis = 90)) togetherWith fadeOut(tween(90)) },
@@ -86,7 +96,7 @@ fun App(vm: OrganizadorViewModel = viewModel()) {
                 Aba.entries.forEach { a ->
                     NavigationBarItem(
                         selected = aba == a,
-                        onClick = { aba = a },
+                        onClick = { mudar(a) },
                         icon = { Icon(if (aba == a) a.cheio else a.vazio, contentDescription = null) },
                         label = { Text(a.rotulo) },
                     )
@@ -100,7 +110,7 @@ fun App(vm: OrganizadorViewModel = viewModel()) {
         LaunchedEffect(aba) {
             if (paginas.currentPage != aba.ordinal) paginas.animateScrollToPage(aba.ordinal)
         }
-        LaunchedEffect(paginas.settledPage) { aba = Aba.entries[paginas.settledPage] }
+        LaunchedEffect(paginas.settledPage) { mudar(Aba.entries[paginas.settledPage]) }
         HorizontalPager(state = paginas, modifier = Modifier.padding(margens)) { pagina ->
             when (Aba.entries[pagina]) {
                 Aba.INICIO -> TelaInicio(c, resultado, permissao, organizando, vm) { configAberta = true }
