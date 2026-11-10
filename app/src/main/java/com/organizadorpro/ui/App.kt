@@ -71,7 +71,8 @@ fun App(vm: OrganizadorViewModel = viewModel()) {
             val r = snack.showSnackbar(
                 message = a.texto,
                 actionLabel = if (a.desfazer) "Desfazer" else null,
-                duration = if (a.desfazer) SnackbarDuration.Long else SnackbarDuration.Short,
+                // Curto: o Desfazer também fica no cartão do Início, então o aviso não precisa durar.
+                duration = SnackbarDuration.Short,
             )
             if (r == SnackbarResult.ActionPerformed) vm.desfazer()
         }
