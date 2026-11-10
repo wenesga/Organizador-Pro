@@ -2,6 +2,7 @@ package com.organizadorpro.ui
 
 import android.Manifest
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -10,6 +11,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Folder
@@ -67,6 +70,8 @@ fun App(vm: OrganizadorViewModel = viewModel()) {
     }
 
     var configAberta by rememberSaveable { mutableStateOf(false) }
+    // Voltar nas outras abas leva ao Início; só dali o gesto sai do app.
+    BackHandler(enabled = aba != Aba.INICIO && !configAberta) { aba = Aba.INICIO }
     AnimatedContent(
         targetState = configAberta,
         transitionSpec = { fadeIn(tween(220, delayMillis = 90)) togetherWith fadeOut(tween(90)) },
@@ -90,13 +95,14 @@ fun App(vm: OrganizadorViewModel = viewModel()) {
         },
     ) { margens ->
         val c = config ?: return@Scaffold
-        AnimatedContent(
-            targetState = aba,
-            transitionSpec = { fadeIn(tween(220, delayMillis = 90)) togetherWith fadeOut(tween(90)) },
-            modifier = Modifier.padding(margens),
-            label = "aba",
-        ) { atual ->
-            when (atual) {
+        // Deslizar de lado troca de aba, e o botão de baixo e o voltar acompanham.
+        val paginas = rememberPagerState(initialPage = aba.ordinal) { Aba.entries.size }
+        LaunchedEffect(aba) {
+            if (paginas.currentPage != aba.ordinal) paginas.animateScrollToPage(aba.ordinal)
+        }
+        LaunchedEffect(paginas.settledPage) { aba = Aba.entries[paginas.settledPage] }
+        HorizontalPager(state = paginas, modifier = Modifier.padding(margens)) { pagina ->
+            when (Aba.entries[pagina]) {
                 Aba.INICIO -> TelaInicio(c, resultado, permissao, organizando, vm) { configAberta = true }
                 Aba.CATEGORIAS -> TelaCategorias(c, espaco, vm)
                 Aba.PASTAS -> TelaPastas(c, permissao, vm)

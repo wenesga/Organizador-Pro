@@ -73,7 +73,7 @@ fun TelaCategorias(c: Configuracao, espaco: Map<String, Long>, vm: OrganizadorVi
 
     Box(Modifier.fillMaxSize()) {
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(150.dp),
+            columns = GridCells.Adaptive(176.dp),
             contentPadding = PaddingValues(start = Espaco.gg, end = Espaco.gg, top = Espaco.gg, bottom = 96.dp),
             horizontalArrangement = Arrangement.spacedBy(Espaco.m),
             verticalArrangement = Arrangement.spacedBy(Espaco.m),
@@ -100,7 +100,10 @@ fun TelaCategorias(c: Configuracao, espaco: Map<String, Long>, vm: OrganizadorVi
                     Column(Modifier.fillMaxWidth().padding(Espaco.gg)) {
                         Icon(icone(k.icone), contentDescription = null, tint = destaque)
                         Spacer(Modifier.height(Espaco.m))
-                        Text(k.nome, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                        Text(
+                            k.nome, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
                         Text(
                             resumoExtensoes(k.extensoes),
                             style = MaterialTheme.typography.bodySmall,
