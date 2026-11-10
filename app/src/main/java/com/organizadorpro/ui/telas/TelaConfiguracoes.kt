@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,6 +58,12 @@ import com.organizadorpro.ui.theme.amostra
 fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> Unit) {
     BackHandler(onBack = voltar)
     val cores = CorDestaque.entries.filter { it != CorDestaque.AUTOMATICA || Build.VERSION.SDK_INT >= Build.VERSION_CODES.S }
+    // O círculo mostra a cor que o tema usa de verdade, no claro ou no escuro.
+    val escuro = when (c.modoTema) {
+        ModoTema.ESCURO -> true
+        ModoTema.CLARO -> false
+        ModoTema.SISTEMA -> isSystemInDarkTheme()
+    }
 
     Scaffold(
         topBar = {
@@ -98,7 +105,7 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
                                     Modifier.size(48.dp).clip(CircleShape)
                                         .then(
                                             if (cor == CorDestaque.AUTOMATICA) Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                                            else Modifier.background(amostra(cor)),
+                                            else Modifier.background(amostra(cor, escuro)),
                                         )
                                         .then(if (marcada) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
                                         .clickable(role = Role.RadioButton) { vm.definirCorDestaque(cor) }
@@ -107,7 +114,11 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
                                 ) {
                                     when {
                                         marcada -> Icon(Icons.Filled.Check, contentDescription = null,
-                                            tint = if (cor == CorDestaque.AUTOMATICA) MaterialTheme.colorScheme.onSurface else Color.White)
+                                            tint = when {
+                                                cor == CorDestaque.AUTOMATICA -> MaterialTheme.colorScheme.onSurface
+                                                escuro -> Color(0xFF1A1A1A)
+                                                else -> Color.White
+                                            })
                                         cor == CorDestaque.AUTOMATICA -> Icon(Icons.Outlined.AutoAwesome, contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }

@@ -38,7 +38,10 @@ private val Paletas = mapOf(
 )
 
 /** Cor mostrada no círculo de escolha. */
-fun amostra(c: CorDestaque): Color = Color(Paletas[c]?.claro ?: 0xFF2F5BD3)
+fun amostra(c: CorDestaque, escuro: Boolean = false): Color {
+    val p = Paletas[c]
+    return Color((if (escuro) p?.escuro else p?.claro) ?: 0xFF2F5BD3)
+}
 
 private fun esquema(cor: CorDestaque, escuro: Boolean): ColorScheme {
     val p = Paletas[cor] ?: Paletas.getValue(CorDestaque.AZUL)

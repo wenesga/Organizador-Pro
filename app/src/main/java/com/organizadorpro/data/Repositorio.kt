@@ -37,6 +37,10 @@ class Repositorio(private val contexto: Context) {
         contexto.dados.edit { it[chaveResultado] = gravarResultado(r) }
     }
 
+    suspend fun limparResultado() {
+        contexto.dados.edit { it.remove(chaveResultado) }
+    }
+
     private fun gravarConfig(c: Configuracao): String = JSONObject().apply {
         put("categorias", JSONArray().apply {
             c.categorias.forEach { k ->

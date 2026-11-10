@@ -43,6 +43,7 @@ import androidx.compose.material3.TimePickerDialog
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -98,7 +99,8 @@ fun TelaInicio(
         }
         if (!permissao) item(span = { GridItemSpan(maxLineSpan) }) { CartaoPermissao() }
         item(span = { GridItemSpan(maxLineSpan) }) {
-            CartaoResumo(c, resultado, permissao, organizando, vm::organizar)
+            val podeDesfazer by vm.podeDesfazer.collectAsStateWithLifecycle()
+            CartaoResumo(c, resultado, permissao, organizando, vm::organizar, podeDesfazer && !organizando, vm::desfazer)
         }
         items(itens, key = { it.categoria }) { i ->
             val cat = c.categorias.firstOrNull { it.nome == i.categoria }
@@ -159,6 +161,8 @@ private fun CartaoResumo(
     permissao: Boolean,
     organizando: Boolean,
     organizar: () -> Unit,
+    podeDesfazer: Boolean,
+    desfazer: () -> Unit,
 ) {
     val contexto = LocalContext.current
     Card(
@@ -188,6 +192,9 @@ private fun CartaoResumo(
                 }
                 Spacer(Modifier.width(Espaco.m))
                 Text("Organizar")
+            }
+            if (podeDesfazer) TextButton(onClick = desfazer) {
+                Text("Desfazer", color = MaterialTheme.colorScheme.onPrimaryContainer)
             }
         }
     }

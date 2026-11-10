@@ -2,6 +2,7 @@ package com.organizadorpro.data
 
 import android.content.Context
 import android.media.MediaScannerConnection
+import org.json.JSONArray
 import java.io.File
 
 /**
@@ -13,6 +14,7 @@ class Organizador(private val contexto: Context) {
     fun organizar(config: Configuracao): Resultado {
         val contagem = linkedMapOf<String, Pair<Int, Long>>()
         val listas = linkedMapOf<String, MutableList<ArquivoMovido>>()
+        val pares = mutableListOf<Pair<String, String>>() // onde ficou, de onde veio
         val movidos = mutableListOf<String>()
         val removidos = mutableListOf<String>()
         // Extensões mais longas primeiro, para "prj.xml" ganhar de "xml".
@@ -48,6 +50,7 @@ class Organizador(private val contexto: Context) {
                 if (mover(arq, alvo)) {
                     val (q, b) = contagem[categoria] ?: (0 to 0L)
                     contagem[categoria] = (q + 1) to (b + tamanho)
+                    pares += alvo.absolutePath to arq.absolutePath
                     listas.getOrPut(categoria) { mutableListOf() }.let {
                         if (it.size < LIMITE_LISTA) it += ArquivoMovido(alvo.name, pasta.absolutePath)
                     }
@@ -69,7 +72,45 @@ class Organizador(private val contexto: Context) {
         if (movidos.isNotEmpty()) {
             MediaScannerConnection.scanFile(contexto, (removidos + movidos).toTypedArray(), null, null)
         }
+        gravarDesfazer(pares)
         return Resultado(agora, contagem.map { (k, v) -> ItemResultado(k, v.first, v.second, listas[k].orEmpty()) })
+    }
+
+    // ---- Desfazer: guarda de onde cada arquivo veio, só da última organização ----
+
+    private val registro get() = File(contexto.filesDir, "desfazer.json")
+
+    private fun gravarDesfazer(pares: List<Pair<String, String>>) {
+        if (pares.isEmpty()) { registro.delete(); return }
+        val a = JSONArray()
+        pares.forEach { a.put(JSONArray().put(it.first).put(it.second)) }
+        registro.writeText(a.toString())
+    }
+
+    fun temDesfazer(): Boolean = registro.isFile
+
+    /** Devolve os arquivos da última organização para onde estavam. Retorna quantos voltaram. */
+    fun desfazer(config: Configuracao): Int {
+        val a = runCatching { JSONArray(registro.readText()) }.getOrNull() ?: return 0
+        val nomesCategorias = config.categorias.map { it.nome }.toSet() + NOME_OUTROS
+        val tocados = mutableListOf<String>()
+        var voltaram = 0
+        for (i in a.length() - 1 downTo 0) {
+            val par = a.getJSONArray(i)
+            val atual = File(par.getString(0))
+            if (!atual.isFile) continue
+            val volta = File(par.getString(1)).apply { parentFile?.mkdirs() }.let { livre(it) }
+            if (mover(atual, volta)) {
+                voltaram++
+                tocados += atual.absolutePath
+                tocados += volta.absolutePath
+                // Pasta de categoria que ficou vazia sai junto.
+                atual.parentFile?.takeIf { it.name in nomesCategorias && it.list()?.isEmpty() == true }?.delete()
+            }
+        }
+        registro.delete()
+        if (tocados.isNotEmpty()) MediaScannerConnection.scanFile(contexto, tocados.toTypedArray(), null, null)
+        return voltaram
     }
 
     /** Ignora ocultos, downloads em andamento e arquivos alterados no último minuto. */

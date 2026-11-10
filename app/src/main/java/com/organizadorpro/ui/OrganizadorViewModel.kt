@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -43,8 +44,16 @@ class OrganizadorViewModel(app: Application) : AndroidViewModel(app) {
     private val _espaco = MutableStateFlow<Map<String, Long>>(emptyMap())
     val espaco = _espaco.asStateFlow()
 
-    private val _avisos = Channel<String>(Channel.BUFFERED)
+    /** Aviso na parte de baixo; com [desfazer], mostra o botão Desfazer. */
+    data class Aviso(val texto: String, val desfazer: Boolean = false)
+
+    private val _avisos = Channel<Aviso>(Channel.BUFFERED)
     val avisos = _avisos.receiveAsFlow()
+
+    /** Há uma organização que dá para desfazer? Confere de novo sempre que o resultado muda. */
+    val podeDesfazer: StateFlow<Boolean> = repo.resultado
+        .map { Organizador(app).temDesfazer() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     fun conferirPermissao() {
         _permissao.value = Environment.isExternalStorageManager()
@@ -61,12 +70,25 @@ class OrganizadorViewModel(app: Application) : AndroidViewModel(app) {
             _organizando.value = false
             _avisos.send(
                 when (r.total) {
-                    0 -> "Nada para organizar"
-                    1 -> "1 arquivo organizado"
-                    else -> "${r.total} arquivos organizados"
+                    0 -> Aviso("Nada para organizar")
+                    1 -> Aviso("1 arquivo organizado", desfazer = true)
+                    else -> Aviso("${r.total} arquivos organizados", desfazer = true)
                 },
             )
             if (c.notificar && r.total > 0) notificar(getApplication(), r.total)
+            medirEspaco()
+        }
+    }
+
+    fun desfazer() {
+        if (_organizando.value) return
+        viewModelScope.launch {
+            _organizando.value = true
+            val c = repo.config()
+            val n = withContext(Dispatchers.IO) { Organizador(getApplication()).desfazer(c) }
+            repo.limparResultado()
+            _organizando.value = false
+            _avisos.send(Aviso(if (n == 1) "1 arquivo voltou" else "$n arquivos voltaram"))
             medirEspaco()
         }
     }
@@ -87,7 +109,7 @@ class OrganizadorViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             repo.alterar(mudanca)
             Agendador.atualizar(getApplication(), repo.config())
-            aviso?.let { _avisos.send(it) }
+            aviso?.let { _avisos.send(Aviso(it)) }
         }
     }
 

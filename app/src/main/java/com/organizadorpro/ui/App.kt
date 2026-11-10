@@ -26,7 +26,9 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -64,7 +66,16 @@ fun App(vm: OrganizadorViewModel = viewModel()) {
     val espaco by vm.espaco.collectAsStateWithLifecycle()
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.conferirPermissao() }
-    LaunchedEffect(Unit) { vm.avisos.collect { snack.showSnackbar(it) } }
+    LaunchedEffect(Unit) {
+        vm.avisos.collect { a ->
+            val r = snack.showSnackbar(
+                message = a.texto,
+                actionLabel = if (a.desfazer) "Desfazer" else null,
+                duration = if (a.desfazer) SnackbarDuration.Long else SnackbarDuration.Short,
+            )
+            if (r == SnackbarResult.ActionPerformed) vm.desfazer()
+        }
+    }
 
     val pedirNotificacao = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     LaunchedEffect(Unit) {
