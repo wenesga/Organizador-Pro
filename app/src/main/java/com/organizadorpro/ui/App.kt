@@ -111,7 +111,12 @@ fun App(vm: OrganizadorViewModel = viewModel()) {
             if (paginas.currentPage != aba.ordinal) paginas.animateScrollToPage(aba.ordinal)
         }
         LaunchedEffect(paginas.settledPage) { mudar(Aba.entries[paginas.settledPage]) }
-        HorizontalPager(state = paginas, modifier = Modifier.padding(margens)) { pagina ->
+        // As três abas ficam prontas: sem isso, o primeiro deslize rápido a partir do Início era ignorado.
+        HorizontalPager(
+            state = paginas,
+            modifier = Modifier.padding(margens),
+            beyondViewportPageCount = Aba.entries.size,
+        ) { pagina ->
             when (Aba.entries[pagina]) {
                 Aba.INICIO -> TelaInicio(c, resultado, permissao, organizando, vm) { configAberta = true }
                 Aba.CATEGORIAS -> TelaCategorias(c, espaco, vm)
