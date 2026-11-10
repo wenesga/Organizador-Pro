@@ -49,7 +49,12 @@ fun ListaOrganizados(item: ItemResultado, fechar: () -> Unit) {
                 items(item.arquivos) { a ->
                     ListItem(
                         headlineContent = { Text(a.nome, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        supportingContent = { Text(caminhoCurto(a.pasta), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        supportingContent = {
+                            Text(
+                                caminhoCurto(a.pasta), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     )
                 }
