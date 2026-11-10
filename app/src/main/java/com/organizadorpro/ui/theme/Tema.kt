@@ -111,7 +111,9 @@ fun TemaOrganizador(
     }
     val esquema = if (cor == CorDestaque.AUTOMATICA && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val c = LocalContext.current
-        if (escuro) dynamicDarkColorScheme(c) else dynamicLightColorScheme(c)
+        // No escuro, o destaque do sistema é muito claro; usa um tom mais médio da mesma cor do papel de parede.
+        if (escuro) dynamicDarkColorScheme(c).copy(primary = Color(c.getColor(android.R.color.system_accent1_300)))
+        else dynamicLightColorScheme(c)
     } else {
         esquema(cor, escuro)
     }
