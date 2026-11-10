@@ -5,6 +5,7 @@ import android.os.Build
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalView
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowCompat
 import com.organizadorpro.data.CorDestaque
 import com.organizadorpro.data.ModoTema
@@ -98,6 +99,15 @@ fun corCategoria(indice: Int): Pair<Color, Color> {
     return (if (escuro) CoresEscuro else CoresClaro)[indice % QTD_CORES]
 }
 
+/** Mesma cor do papel de parede, mas mais viva e de brilho médio, para o texto de destaque aparecer no escuro. */
+private fun destaqueVivo(cor: Int): Color {
+    val hsl = FloatArray(3)
+    ColorUtils.colorToHSL(cor, hsl)
+    hsl[1] = maxOf(hsl[1], 0.85f)
+    hsl[2] = 0.72f
+    return Color(ColorUtils.HSLToColor(hsl))
+}
+
 @Composable
 fun TemaOrganizador(
     modo: ModoTema = ModoTema.SISTEMA,
@@ -112,7 +122,7 @@ fun TemaOrganizador(
     val esquema = if (cor == CorDestaque.AUTOMATICA && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val c = LocalContext.current
         // No escuro, o destaque do sistema é muito claro; usa um tom mais médio da mesma cor do papel de parede.
-        if (escuro) dynamicDarkColorScheme(c).copy(primary = Color(c.getColor(android.R.color.system_accent1_400)))
+        if (escuro) dynamicDarkColorScheme(c).copy(primary = destaqueVivo(c.getColor(android.R.color.system_accent1_300)))
         else dynamicLightColorScheme(c)
     } else {
         esquema(cor, escuro)
