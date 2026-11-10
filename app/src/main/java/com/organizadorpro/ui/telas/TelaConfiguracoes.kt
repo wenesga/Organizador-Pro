@@ -41,6 +41,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import com.organizadorpro.ui.theme.amostraAutomatica
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -64,6 +66,8 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
         ModoTema.CLARO -> false
         ModoTema.SISTEMA -> isSystemInDarkTheme()
     }
+    val contexto = LocalContext.current
+    val sobre = if (escuro) Color(0xFF1A1A1A) else Color.White
 
     Scaffold(
         topBar = {
@@ -103,9 +107,9 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
                             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(64.dp)) {
                                 Box(
                                     Modifier.size(48.dp).clip(CircleShape)
-                                        .then(
-                                            if (cor == CorDestaque.AUTOMATICA) Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                                            else Modifier.background(amostra(cor, escuro)),
+                                        .background(
+                                            if (cor == CorDestaque.AUTOMATICA) amostraAutomatica(contexto, escuro)
+                                            else amostra(cor, escuro),
                                         )
                                         .then(if (marcada) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
                                         .clickable(role = Role.RadioButton) { vm.definirCorDestaque(cor) }
@@ -113,14 +117,8 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     when {
-                                        marcada -> Icon(Icons.Filled.Check, contentDescription = null,
-                                            tint = when {
-                                                cor == CorDestaque.AUTOMATICA -> MaterialTheme.colorScheme.onSurface
-                                                escuro -> Color(0xFF1A1A1A)
-                                                else -> Color.White
-                                            })
-                                        cor == CorDestaque.AUTOMATICA -> Icon(Icons.Outlined.AutoAwesome, contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        marcada -> Icon(Icons.Filled.Check, contentDescription = null, tint = sobre)
+                                        cor == CorDestaque.AUTOMATICA -> Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = sobre)
                                     }
                                 }
                                 Spacer(Modifier.height(Espaco.p))

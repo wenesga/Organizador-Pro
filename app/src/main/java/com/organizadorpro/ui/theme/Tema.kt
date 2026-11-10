@@ -1,6 +1,7 @@
 package com.organizadorpro.ui.theme
 
 import android.app.Activity
+import android.content.Context
 import android.os.Build
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.SideEffect
@@ -42,6 +43,15 @@ fun amostra(c: CorDestaque, escuro: Boolean = false): Color {
     val p = Paletas[c]
     return Color((if (escuro) p?.escuro else p?.claro) ?: 0xFF2F5BD3)
 }
+
+/** Cor que a opção Automática usa agora, para o círculo de escolha mostrar a cor real. */
+fun amostraAutomatica(c: Context, escuro: Boolean): Color =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (escuro) destaqueVivo(c.getColor(android.R.color.system_accent1_300))
+        else Color(c.getColor(android.R.color.system_accent1_600))
+    } else {
+        Color(0xFF888888)
+    }
 
 private fun esquema(cor: CorDestaque, escuro: Boolean): ColorScheme {
     val p = Paletas[cor] ?: Paletas.getValue(CorDestaque.AZUL)
