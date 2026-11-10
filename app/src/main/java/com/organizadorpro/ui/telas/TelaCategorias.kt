@@ -51,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -71,9 +72,12 @@ fun TelaCategorias(c: Configuracao, espaco: Map<String, Long>, vm: OrganizadorVi
     var editando by remember { mutableStateOf<Categoria?>(null) }
     var menu by remember { mutableStateOf(false) }
 
+    // Celular: sempre duas colunas. Tela larga (tablet): quantas couberem, sem estreitar demais o cartão.
+    val colunas = if (LocalConfiguration.current.screenWidthDp < 600) GridCells.Fixed(2) else GridCells.Adaptive(176.dp)
+
     Box(Modifier.fillMaxSize()) {
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(176.dp),
+            columns = colunas,
             contentPadding = PaddingValues(start = Espaco.gg, end = Espaco.gg, top = Espaco.gg, bottom = 96.dp),
             horizontalArrangement = Arrangement.spacedBy(Espaco.m),
             verticalArrangement = Arrangement.spacedBy(Espaco.m),
