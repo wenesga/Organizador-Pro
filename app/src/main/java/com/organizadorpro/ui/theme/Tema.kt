@@ -41,6 +41,9 @@ fun amostra(c: CorDestaque, escuro: Boolean = false): Color {
     val p = Paletas[c] ?: Paletas.getValue(CorDestaque.AZUL)
     return Color(if (escuro) p.second else p.third)
 }
+/** No Preto puro os cartões somem; clarear mais para aparecerem. */
+private fun escalaCartao(f: FundoEscuro, tablet: Boolean) = if (f == FundoEscuro.PRETO && tablet) 1.6f else 1f
+
 private fun misturar(a: Color, b: Color, f: Float) = Color(ColorUtils.blendARGB(a.toArgb(), b.toArgb(), f))
 
 /** Cor que a opção Automática usa agora, para o círculo de escolha mostrar a cor real. */
@@ -51,7 +54,7 @@ fun amostraAutomatica(c: Context, escuro: Boolean): Color =
         Color(0xFF888888)
     }
 
-private fun esquema(cor: CorDestaque, escuro: Boolean, fundoEscuro: FundoEscuro): ColorScheme {
+private fun esquema(cor: CorDestaque, escuro: Boolean, fundoEscuro: FundoEscuro, tablet: Boolean): ColorScheme {
     val d = amostra(cor, escuro)
     if (!escuro) {
         // O destaque escolhido aparece cheio, com texto branco.
@@ -65,7 +68,7 @@ private fun esquema(cor: CorDestaque, escuro: Boolean, fundoEscuro: FundoEscuro)
     }
     val fundo = Color(fundoEscuro.cor)
     // Cartões: o fundo clareado em 4%, 7%, 11%, 15% e 20%.
-    fun claro(f: Float) = misturar(fundo, Color.White, f)
+    fun claro(f: Float) = misturar(fundo, Color.White, f * escalaCartao(fundoEscuro, tablet))
     val recipiente = d
     val noRecipiente = Color.White
     val texto = Color((Paletas[cor] ?: Paletas.getValue(CorDestaque.AZUL)).first)
@@ -144,13 +147,14 @@ fun TemaOrganizador(
         ModoTema.CLARO -> false
         ModoTema.ESCURO -> true
     }
+    val tablet = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
     val esquema = if (cor == CorDestaque.AUTOMATICA && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val c = LocalContext.current
         // No escuro, o destaque do sistema é muito claro; usa um tom mais médio da mesma cor do papel de parede.
         if (escuro) {
             val vivo = destaqueVivo(c.getColor(android.R.color.system_accent1_300))
             val fundoCor = Color(fundo.cor)
-            fun claro(f: Float) = misturar(fundoCor, Color.White, f)
+            fun claro(f: Float) = misturar(fundoCor, Color.White, f * escalaCartao(fundo, tablet))
             // Na Automática só o destaque vem do sistema; o fundo é o escolhido.
             dynamicDarkColorScheme(c).copy(
                 primary = vivo, primaryContainer = vivo, onPrimaryContainer = Color(0xFF101418),
@@ -162,7 +166,7 @@ fun TemaOrganizador(
         }
         else dynamicLightColorScheme(c)
     } else {
-        esquema(cor, escuro, fundo)
+        esquema(cor, escuro, fundo, tablet)
     }
     val view = LocalView.current
     if (!view.isInEditMode) SideEffect {

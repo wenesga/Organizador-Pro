@@ -107,11 +107,11 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
                         Spacer(Modifier.height(Espaco.g))
                         Text("Fundo escuro · " + c.fundoEscuro.rotulo, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(Espaco.m))
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espaco.p)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             FundoEscuro.entries.forEach { f ->
                                 val marcado = c.fundoEscuro == f
                                 Box(
-                                    Modifier.weight(1f).aspectRatio(1f).clip(CircleShape).background(Color(f.cor))
+                                    Modifier.size(40.dp).clip(CircleShape).background(Color(f.cor))
                                         .border(if (marcado) 3.dp else 1.dp,
                                             if (marcado) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
                                             CircleShape)
