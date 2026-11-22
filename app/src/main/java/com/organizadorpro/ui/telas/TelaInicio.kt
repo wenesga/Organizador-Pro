@@ -166,7 +166,7 @@ private fun CartaoResumo(
 ) {
     val contexto = LocalContext.current
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         shape = MaterialTheme.shapes.large,
     ) {
         Column(
@@ -181,12 +181,12 @@ private fun CartaoResumo(
                     else -> quando(contexto, r.quando) + " · " + c.origens.joinToString { caminhoCurto(it) }
                 },
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.height(Espaco.gg))
-            Button(onClick = organizar, enabled = permissao && !organizando, modifier = Modifier.height(48.dp)) {
+            Button(onClick = organizar, enabled = permissao && !organizando, modifier = Modifier.height(48.dp), colors = com.organizadorpro.ui.theme.corBotao()) {
                 if (organizando) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimaryContainer)
                 } else {
                     Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
                 }
@@ -194,7 +194,7 @@ private fun CartaoResumo(
                 Text("Organizar")
             }
             if (podeDesfazer) TextButton(onClick = desfazer) {
-                Text("Desfazer", color = MaterialTheme.colorScheme.onPrimaryContainer)
+                Text("Desfazer", color = MaterialTheme.colorScheme.onSurface)
             }
         }
     }
@@ -223,7 +223,7 @@ private fun Anel(c: Configuracao, r: Resultado?) {
         val cor = corCategoria(c.categorias.firstOrNull { it.nome == i.categoria }?.cor ?: COR_OUTROS).second
         cor to i.quantidade.toFloat() / total.coerceAtLeast(1)
     }
-    val trilho = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.12f)
+    val trilho = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
     Box(Modifier.size(132.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(132.dp)) {
             val esp = 14.dp.toPx()
@@ -239,9 +239,9 @@ private fun Anel(c: Configuracao, r: Resultado?) {
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("$total", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer)
+                color = MaterialTheme.colorScheme.onSurface)
             Text(if (total == 1) "arquivo" else "arquivos", style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer)
+                color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }

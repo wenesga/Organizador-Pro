@@ -23,12 +23,19 @@ data class Configuracao(
     val incluirSubpastas: Boolean,
     val modoTema: ModoTema,
     val corDestaque: CorDestaque,
+    val fundoEscuro: FundoEscuro = FundoEscuro.MARINHO,
 )
 
 enum class ModoTema(val rotulo: String) { SISTEMA("Sistema"), CLARO("Claro"), ESCURO("Escuro") }
 
 enum class CorDestaque(val rotulo: String) {
-    AUTOMATICA("Automática"), AZUL("Azul"), VERDE("Verde"), LARANJA("Laranja"), ROXO("Roxo"), VERMELHO("Vermelho"),
+    AUTOMATICA("Automática"), AZUL("Azul"), VERDE("Verde"), ROXO("Roxo"), TURQUESA("Turquesa"), LARANJA("Laranja"), ROSA("Rosa"),
+}
+
+/** Fundo do tema escuro; [cor] é o ARGB. */
+enum class FundoEscuro(val rotulo: String, val cor: Long) {
+    PRETO("Preto", 0xFF000000), PETROLEO("Petróleo", 0xFF22272B), MARINHO("Marinho", 0xFF171A26),
+    VINHO("Vinho", 0xFF1A1113), GRAFITE("Grafite", 0xFF121416), VERDE("Verde", 0xFF0B1512), ROXO("Roxo", 0xFF14101D),
 }
 
 /** Arquivo movido na última organização: o nome que ficou e a pasta onde está. */

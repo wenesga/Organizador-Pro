@@ -30,6 +30,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -50,6 +55,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.organizadorpro.data.Configuracao
 import com.organizadorpro.data.CorDestaque
+import com.organizadorpro.data.FundoEscuro
 import com.organizadorpro.data.ModoTema
 import com.organizadorpro.ui.OrganizadorViewModel
 import com.organizadorpro.ui.theme.Espaco
@@ -83,48 +89,76 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
             Modifier.fillMaxSize().padding(margens).verticalScroll(rememberScrollState()).padding(Espaco.gg),
             verticalArrangement = Arrangement.spacedBy(Espaco.m),
         ) {
-            Text("Aparência", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
+            Text("Tema", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = Espaco.p))
             Card(shape = MaterialTheme.shapes.large) {
                 Column(Modifier.fillMaxWidth().padding(Espaco.gg)) {
-                    Text("Tema", style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(Espaco.g))
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                         ModoTema.entries.forEachIndexed { i, m ->
                             SegmentedButton(
                                 selected = c.modoTema == m,
                                 onClick = { vm.definirModoTema(m) },
                                 shape = SegmentedButtonDefaults.itemShape(i, ModoTema.entries.size),
+                                icon = {},
                             ) { Text(m.rotulo) }
                         }
                     }
-                    Spacer(Modifier.height(Espaco.xg))
-                    Text("Cor de destaque", style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(Espaco.g))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Espaco.g), verticalArrangement = Arrangement.spacedBy(Espaco.g)) {
-                        cores.forEach { cor ->
-                            val marcada = c.corDestaque == cor
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(64.dp)) {
+                    if (escuro) {
+                        Spacer(Modifier.height(Espaco.g))
+                        Text("Fundo escuro · " + c.fundoEscuro.rotulo, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.height(Espaco.m))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espaco.p)) {
+                            FundoEscuro.entries.forEach { f ->
+                                val marcado = c.fundoEscuro == f
                                 Box(
-                                    Modifier.size(48.dp).clip(CircleShape)
-                                        .background(
-                                            if (cor == CorDestaque.AUTOMATICA) amostraAutomatica(contexto, escuro)
-                                            else amostra(cor, escuro),
-                                        )
-                                        .then(if (marcada) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
-                                        .clickable(role = Role.RadioButton) { vm.definirCorDestaque(cor) }
-                                        .semantics { contentDescription = cor.rotulo; selected = marcada },
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    when {
-                                        marcada -> Icon(Icons.Filled.Check, contentDescription = null, tint = sobre)
-                                        cor == CorDestaque.AUTOMATICA -> Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = sobre)
-                                    }
-                                }
-                                Spacer(Modifier.height(Espaco.p))
-                                Text(cor.rotulo, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                    Modifier.weight(1f).aspectRatio(1f).clip(CircleShape).background(Color(f.cor))
+                                        .border(if (marcado) 3.dp else 1.dp,
+                                            if (marcado) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
+                                            CircleShape)
+                                        .clickable(role = Role.RadioButton) { vm.definirFundoEscuro(f) }
+                                        .semantics { contentDescription = f.rotulo; selected = marcado },
+                                )
                             }
                         }
+                    }
+                    Spacer(Modifier.height(Espaco.g))
+                    Text("Destaque · " + c.corDestaque.rotulo, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(Espaco.m))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        cores.forEach { cor ->
+                            val marcada = c.corDestaque == cor
+                            Box(
+                                Modifier.size(40.dp).clip(CircleShape)
+                                    .background(
+                                        if (cor == CorDestaque.AUTOMATICA) amostraAutomatica(contexto, escuro)
+                                        else amostra(cor, escuro),
+                                    )
+                                    .then(if (marcada) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
+                                    .clickable(role = Role.RadioButton) { vm.definirCorDestaque(cor) }
+                                    .semantics { contentDescription = cor.rotulo; selected = marcada },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (cor == CorDestaque.AUTOMATICA) Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = sobre)
+                            }
+                        }
+                    }
+                }
+            }
+            Text("Backup", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = Espaco.p))
+            val exportar = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { u ->
+                u?.let(vm::exportar)
+            }
+            val importar = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
+                u?.let(vm::importar)
+            }
+            Card(shape = MaterialTheme.shapes.large) {
+                Row(Modifier.fillMaxWidth().padding(Espaco.gg), horizontalArrangement = Arrangement.spacedBy(Espaco.g)) {
+                    OutlinedButton(onClick = { exportar.launch("organizador-pro.json") }, modifier = Modifier.weight(1f)) {
+                        Text("Exportar", maxLines = 1)
+                    }
+                    OutlinedButton(onClick = { importar.launch(arrayOf("application/json", "text/*", "application/octet-stream")) }, modifier = Modifier.weight(1f)) {
+                        Text("Importar", maxLines = 1)
                     }
                 }
             }

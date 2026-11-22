@@ -119,6 +119,7 @@ class OrganizadorViewModel(app: Application) : AndroidViewModel(app) {
     fun definirNotificar(v: Boolean) = alterar { it.copy(notificar = v) }
     fun definirIncluirSubpastas(v: Boolean) = alterar { it.copy(incluirSubpastas = v) }
     fun definirModoTema(m: com.organizadorpro.data.ModoTema) = alterar { it.copy(modoTema = m) }
+    fun definirFundoEscuro(f: com.organizadorpro.data.FundoEscuro) = alterar { it.copy(fundoEscuro = f) }
     fun definirCorDestaque(c: com.organizadorpro.data.CorDestaque) = alterar { it.copy(corDestaque = c) }
 
     fun adicionarOrigem(caminho: String) = alterar("Pasta adicionada") {
@@ -133,6 +134,28 @@ class OrganizadorViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun removerCategoria(c: Categoria) = alterar("Categoria removida") { it.copy(categorias = it.categorias.filter { k -> k.id != c.id }) }
     fun restaurarCategorias() = alterar("Categorias restauradas") { it.copy(categorias = configuracaoPadrao().categorias) }
+
+    fun exportar(destino: android.net.Uri) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val ok = runCatching {
+                getApplication<android.app.Application>().contentResolver.openOutputStream(destino, "wt")!!
+                    .use { it.write(repo.exportar().toByteArray()) }
+            }.isSuccess
+            _avisos.send(Aviso(if (ok) "Configurações exportadas" else "Não foi possível exportar"))
+        }
+    }
+
+    fun importar(origem: android.net.Uri) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val texto = runCatching {
+                getApplication<android.app.Application>().contentResolver.openInputStream(origem)!!
+                    .use { it.readBytes().decodeToString() }
+            }.getOrNull()
+            val ok = texto != null && repo.importar(texto)
+            if (ok) Agendador.atualizar(getApplication(), repo.config())
+            _avisos.send(Aviso(if (ok) "Configurações importadas" else "Arquivo inválido"))
+        }
+    }
 
     fun novoId(): String = UUID.randomUUID().toString()
 }

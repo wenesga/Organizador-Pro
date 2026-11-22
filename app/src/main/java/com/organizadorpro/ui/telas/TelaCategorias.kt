@@ -240,6 +240,7 @@ private fun EditarCategoria(
                         if (erroNome == null && erroExt == null) salvar(inicial.copy(nome = nomeLimpo, extensoes = lista, icone = ic, cor = cor))
                     },
                     modifier = Modifier.height(48.dp),
+                    colors = com.organizadorpro.ui.theme.corBotao(),
                 ) { Text("Salvar") }
             }
             Spacer(Modifier.height(Espaco.gg))

@@ -33,6 +33,15 @@ class Repositorio(private val contexto: Context) {
         }
     }
 
+    suspend fun exportar(): String = gravarConfig(config())
+
+    /** Lê o texto de um backup e o aplica; devolve falso se o texto não for válido. */
+    suspend fun importar(texto: String): Boolean {
+        val nova = lerConfig(texto) ?: return false
+        alterar { nova }
+        return true
+    }
+
     suspend fun salvarResultado(r: Resultado) {
         contexto.dados.edit { it[chaveResultado] = gravarResultado(r) }
     }
@@ -55,7 +64,7 @@ class Repositorio(private val contexto: Context) {
         put("automatico", c.automatico)
         put("hora", c.hora); put("minuto", c.minuto)
         put("apagarVazias", c.apagarVazias); put("notificar", c.notificar); put("incluirSubpastas", c.incluirSubpastas)
-        put("modoTema", c.modoTema.name); put("corDestaque", c.corDestaque.name)
+        put("modoTema", c.modoTema.name); put("corDestaque", c.corDestaque.name); put("fundoEscuro", c.fundoEscuro.name)
     }.toString()
 
     private fun lerConfig(texto: String): Configuracao? = runCatching {
@@ -75,7 +84,12 @@ class Repositorio(private val contexto: Context) {
             apagarVazias = j.optBoolean("apagarVazias", true), notificar = j.optBoolean("notificar", true),
             incluirSubpastas = j.optBoolean("incluirSubpastas"),
             modoTema = runCatching { ModoTema.valueOf(j.optString("modoTema")) }.getOrDefault(ModoTema.SISTEMA),
-            corDestaque = runCatching { CorDestaque.valueOf(j.optString("corDestaque")) }.getOrDefault(CorDestaque.AZUL),
+            corDestaque = j.optString("corDestaque").let { nome ->
+                // Laranja e Vermelho foram trocados por Âmbar e Rosa.
+                val atual = when (nome) { "AMBAR" -> "LARANJA"; "VERMELHO" -> "ROSA"; "CIANO" -> "TURQUESA"; else -> nome }
+                runCatching { CorDestaque.valueOf(atual) }.getOrDefault(CorDestaque.AZUL)
+            },
+            fundoEscuro = runCatching { FundoEscuro.valueOf(j.optString("fundoEscuro")) }.getOrDefault(FundoEscuro.MARINHO),
         )
     }.getOrNull()
 

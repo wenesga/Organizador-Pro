@@ -24,6 +24,7 @@ class MainActivity : ComponentActivity() {
             TemaOrganizador(
                 modo = config?.modoTema ?: ModoTema.SISTEMA,
                 cor = config?.corDestaque ?: CorDestaque.AZUL,
+                fundo = config?.fundoEscuro ?: com.organizadorpro.data.FundoEscuro.MARINHO,
             ) { App(vm) }
         }
     }
