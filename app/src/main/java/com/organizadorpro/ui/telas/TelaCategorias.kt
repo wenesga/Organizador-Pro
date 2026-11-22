@@ -143,7 +143,7 @@ private fun resumoExtensoes(ext: List<String>): String =
 @Composable
 private fun BarraEspaco(c: Configuracao, espaco: Map<String, Long>) {
     val total = espaco.values.sum()
-    Card(shape = MaterialTheme.shapes.large) {
+    Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.fillMaxWidth().padding(Espaco.gg)) {
             Text("Espaço organizado", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(Espaco.m))

@@ -130,7 +130,7 @@ fun TelaInicio(
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Card(shape = MaterialTheme.shapes.large) {
+            Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                 ListItem(
                     leadingContent = { Icon(Icons.Outlined.Schedule, contentDescription = null) },
                     headlineContent = { Text("Automático") },
@@ -166,7 +166,7 @@ private fun CartaoResumo(
 ) {
     val contexto = LocalContext.current
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         shape = MaterialTheme.shapes.large,
     ) {
         Column(
