@@ -10,7 +10,7 @@ import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.MusicNote
-import androidx.compose.material.icons.outlined.Subtitles
+import androidx.compose.material.icons.outlined.ClosedCaption
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -30,7 +30,7 @@ val ICONES: Map<String, ImageVector> = linkedMapOf(
     "musica" to Icons.Outlined.MusicNote,
     "aplicativo" to Icons.Outlined.Android,
     "compactado" to Icons.Outlined.FolderZip,
-    "legenda" to Icons.Outlined.Subtitles,
+    "legenda" to Icons.Outlined.ClosedCaption,
     "torrent" to Icons.Outlined.SwapVert,
     "planilha" to Icons.Outlined.TableChart,
     "livro" to Icons.Outlined.Book,

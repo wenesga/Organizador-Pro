@@ -266,12 +266,6 @@ fun ListaOrganizados(
                                 ,
                         ) {
                             Miniatura(a)
-                            if (!ehImagem(a.nome) && !ehVideo(a.nome)) Text(
-                                a.nome, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.labelSmall, color = Color.White,
-                                modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth()
-                                    .background(Color.Black.copy(alpha = 0.55f)).padding(horizontal = 8.dp, vertical = 4.dp),
-                            )
                             if (ehVideo(a.nome)) Box(
                                 Modifier.align(Alignment.Center).size(36.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)),
                                 contentAlignment = Alignment.Center,
@@ -294,29 +288,38 @@ fun ListaOrganizados(
                     }
                 }
             } else {
-                LazyColumn(Modifier.weight(1f, fill = fechar == null)) {
+                LazyColumn(
+                    modifier = Modifier.weight(1f, fill = fechar == null),
+                    contentPadding = PaddingValues(horizontal = Espaco.m, vertical = Espaco.p),
+                ) {
                     items(item.arquivos, key = { chave(it) }) { a ->
                         val marcado = chave(a) in selecionados
-                        ListItem(
-                            modifier = Modifier.combinedClickable(
-                                onClick = { if (selecionados.isNotEmpty()) alternar(a) else if (ehApk(a.nome)) instalarApk(contexto, File(a.pasta, a.nome)) else abrirArquivo(contexto, a) },
-                                onLongClick = { alternar(a) },
-                            ),
-                            leadingContent = { IconeTipo(a) },
-                            trailingContent = if (selecionados.isEmpty()) null else {
-                                { Checkbox(checked = marcado, onCheckedChange = null) }
-                            },
-                            headlineContent = { Text(a.nome, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            supportingContent = {
-                                Text(
-                                    caminhoCurto(a.pasta), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            },
-                            colors = ListItemDefaults.colors(
-                                containerColor = if (marcado) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent,
-                            ),
-                        )
+                        // Lista plana, como nos apps de arquivos: sem cartão nem sombra; só a linha marcada ganha um fundo suave.
+                        Box(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                .background(if (marcado) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else Color.Transparent),
+                        ) {
+                            ListItem(
+                                modifier = Modifier.combinedClickable(
+                                    onClick = { if (selecionados.isNotEmpty()) alternar(a) else if (ehApk(a.nome)) instalarApk(contexto, File(a.pasta, a.nome)) else abrirArquivo(contexto, a) },
+                                    onLongClick = { alternar(a) },
+                                ),
+                                leadingContent = { IconeTipo(a) },
+                                trailingContent = if (selecionados.isEmpty()) null else {
+                                    { Checkbox(checked = marcado, onCheckedChange = null) }
+                                },
+                                headlineContent = { Text(a.nome, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                supportingContent = {
+                                    // Tamanho e hora (se for de hoje) ou data, em cinza claro.
+                                    val detalhe = remember(a) {
+                                        val f = File(a.pasta, a.nome)
+                                        tamanho(f.length()) + " · " + horaOuData(f.lastModified())
+                                    }
+                                    Text(detalhe, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                                },
+                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            )
+                        }
                     }
                     if (item.quantidade > item.arquivos.size) item {
                         Text(
@@ -382,11 +385,22 @@ private fun ehVideo(nome: String) = nome.substringAfterLast('.', "").lowercase()
 private fun ehAudio(nome: String) = nome.substringAfterLast('.', "").lowercase() in EXT_AUDIO
 private val EXT_COMPACTADO = setOf("zip", "rar", "7z", "gz", "bz2", "tar", "xz", "tgz")
 
-/** Ícone na frente de cada nome da lista: pilha de arquivo para compactados, robô para apps, folha para o resto. */
-private fun iconeDoTipo(nome: String) = when (nome.substringAfterLast('.', "").lowercase()) {
-    in EXT_COMPACTADO -> Icons.Outlined.FolderZip
-    "apk", "apks", "xapk" -> Icons.Outlined.Android
-    else -> Icons.Outlined.InsertDriveFile
+private val EXT_LEGENDA = setOf("srt", "sub", "sbv", "smi", "ssa", "ass", "vtt")
+private val EXT_DOCUMENTO = setOf("pdf", "doc", "docx", "odt", "rtf", "txt", "xls", "xlsx", "ods", "csv", "ppt", "pptx", "pps", "ppsx")
+
+/** Ícone na frente de cada nome da lista: o mesmo que a categoria do tipo usa nos cartões. */
+private fun iconeDoTipo(nome: String): androidx.compose.ui.graphics.vector.ImageVector {
+    val ext = nome.substringAfterLast('.', "").lowercase()
+    return when {
+        ext in EXT_COMPACTADO -> com.organizadorpro.ui.icone("compactado")
+        ext in setOf("apk", "apks", "xapk") -> com.organizadorpro.ui.icone("aplicativo")
+        ext in EXT_LEGENDA -> com.organizadorpro.ui.icone("legenda")
+        ext in EXT_DOCUMENTO -> com.organizadorpro.ui.icone("documento")
+        ehImagem(nome) -> com.organizadorpro.ui.icone("imagem")
+        ehVideo(nome) -> com.organizadorpro.ui.icone("video")
+        ehAudio(nome) -> com.organizadorpro.ui.icone("musica")
+        else -> Icons.Outlined.InsertDriveFile
+    }
 }
 
 private fun ehPdf(nome: String) = nome.substringAfterLast('.', "").lowercase() == "pdf"
@@ -473,18 +487,28 @@ private fun abrirArquivo(contexto: android.content.Context, a: ArquivoMovido) {
 @Composable
 private fun IconeTipo(a: ArquivoMovido) {
     val nome = a.nome
+    val forma = RoundedCornerShape(12.dp)
     if (ehApk(nome)) {
         val contexto = LocalContext.current
         val caminho = a.pasta + "/" + a.nome
         val info by produceState<InfoApk?>(null, caminho) { value = withContext(Dispatchers.IO) { lerApk(contexto, caminho) } }
         val ic = info?.icone
-        if (ic != null) Image(ic, contentDescription = null, modifier = Modifier.size(40.dp))
-        else Icon(Icons.Outlined.Android, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (ic != null) Image(ic, contentDescription = null, modifier = Modifier.size(44.dp).clip(forma))
+        else CaixaDoIcone(forma) { Icon(Icons.Outlined.Android, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
     } else if (nome.substringAfterLast('.', "").lowercase() == "torrent") {
-        com.organizadorpro.ui.IconeCategoria("torrent", MaterialTheme.colorScheme.onSurfaceVariant)
+        CaixaDoIcone(forma) { com.organizadorpro.ui.IconeCategoria("torrent", MaterialTheme.colorScheme.onSurfaceVariant) }
     } else {
-        Icon(iconeDoTipo(nome), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        CaixaDoIcone(forma) { Icon(iconeDoTipo(nome), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
+}
+
+/** Caixinha quadrada do ícone, no mesmo estilo das miniaturas. */
+@Composable
+private fun CaixaDoIcone(forma: androidx.compose.ui.graphics.Shape, conteudo: @Composable () -> Unit) {
+    Box(
+        Modifier.size(44.dp).clip(forma).background(MaterialTheme.colorScheme.surfaceContainerHighest),
+        contentAlignment = Alignment.Center,
+    ) { conteudo() }
 }
 
 private fun ehApk(nome: String) = nome.substringAfterLast('.', "").lowercase() == "apk"
@@ -675,7 +699,13 @@ private fun BarraDeAcoes(
         AcaoDaBarra(Icons.Outlined.Delete, "Excluir", aoExcluir, Modifier.weight(1f))
         if (unico) Box(Modifier.weight(1f)) {
             AcaoDaBarra(Icons.Outlined.MoreVert, "Mais", { menu = true }, Modifier.fillMaxWidth())
-            androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            androidx.compose.material3.DropdownMenu(
+                expanded = menu, onDismissRequest = { menu = false },
+                offset = androidx.compose.ui.unit.DpOffset((-58).dp, 0.dp),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shadowElevation = 6.dp,
+            ) {
                 androidx.compose.material3.DropdownMenuItem(text = { Text("Renomear") }, onClick = { menu = false; aoRenomear() })
                 androidx.compose.material3.DropdownMenuItem(text = { Text("Informações") }, onClick = { menu = false; aoInformar() })
             }
@@ -703,4 +733,10 @@ private fun AcaoDaBarra(icone: androidx.compose.ui.graphics.vector.ImageVector, 
         Icon(icone, contentDescription = null)
         Text(rotulo, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = Espaco.p))
     }
+}
+
+/** "15:40" se for de hoje; senão "27/11/2026". */
+private fun horaOuData(t: Long): String {
+    val formato = if (android.text.format.DateUtils.isToday(t)) "HH:mm" else "dd/MM/yyyy"
+    return java.text.SimpleDateFormat(formato, java.util.Locale.forLanguageTag("pt-BR")).format(java.util.Date(t))
 }
