@@ -179,8 +179,11 @@ fun TemaOrganizador(
         ModoTema.CLARO -> false
         ModoTema.ESCURO -> true
     }
-    val tons = tonsDe(cor, escuro, LocalContext.current)
-    val esquema = if (escuro) escuroDe(fundo, tons) else claroDe(tons)
+    val contexto = LocalContext.current
+    val tons = tonsDe(cor, escuro, contexto)
+    // O aviso de baixo (Snackbar) usa cores invertidas: a ação "Desfazer" precisa do tom do OUTRO tema, senão some no fundo claro.
+    val esquema = (if (escuro) escuroDe(fundo, tons) else claroDe(tons))
+        .copy(inversePrimary = tonsDe(cor, !escuro, contexto).botao)
     val view = LocalView.current
     if (!view.isInEditMode) SideEffect {
         (view.context as? Activity)?.window?.let { janela ->

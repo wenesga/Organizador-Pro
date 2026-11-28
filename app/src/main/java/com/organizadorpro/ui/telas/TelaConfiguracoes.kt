@@ -99,9 +99,10 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
             ) {
                 Column(Modifier.fillMaxWidth().padding(Espaco.gg)) {
                     com.organizadorpro.ui.Segmentado(ModoTema.entries.map { it to it.rotulo }, c.modoTema) { vm.definirModoTema(it) }
-                    Spacer(Modifier.height(Espaco.g))
-                    com.organizadorpro.ui.Divisor()
+                    // Uma linha antes de cada bloco: o "Fundo escuro" só existe no tema escuro, então no claro fica uma linha só.
                     if (escuro) {
+                        Spacer(Modifier.height(Espaco.g))
+                        com.organizadorpro.ui.Divisor()
                         Spacer(Modifier.height(Espaco.g))
                         Text("Fundo escuro · " + c.fundoEscuro.rotulo, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(Espaco.m))
