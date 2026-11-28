@@ -293,13 +293,15 @@ fun ListaOrganizados(
                 LazyColumn(
                     modifier = Modifier.weight(1f, fill = fechar == null),
                     contentPadding = PaddingValues(horizontal = Espaco.m, vertical = Espaco.p),
+                    // Espaço entre as linhas: marcadas lado a lado não ficam coladas.
+                    verticalArrangement = Arrangement.spacedBy(Espaco.m),
                 ) {
                     items(item.arquivos, key = { chave(it) }) { a ->
                         val marcado = chave(a) in selecionados
                         // Lista plana, como nos apps de arquivos: sem cartão nem sombra; só a linha marcada ganha um fundo suave.
                         Box(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                                .background(if (marcado) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else Color.Transparent),
+                                .background(if (marcado) MaterialTheme.colorScheme.primaryContainer else Color.Transparent),
                         ) {
                             ListItem(
                                 modifier = Modifier.combinedClickable(

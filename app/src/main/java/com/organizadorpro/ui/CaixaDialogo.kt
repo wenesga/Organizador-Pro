@@ -1,6 +1,20 @@
 package com.organizadorpro.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animate
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Velocity
+import kotlin.math.roundToInt
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -70,7 +84,44 @@ fun CaixaDialogo(
         visivel = false
         escopo.launch { delay(220); aoFechar() }
     }
-    val veu by animateFloatAsState(if (visivel) 0.5f else 0f, tween(260), label = "veu")
+    // Arrastar o cartão para baixo fecha: passou de 30% da altura ou soltou com velocidade; senão volta. A lista rola primeiro.
+    var arrasto by remember { mutableFloatStateOf(0f) }
+    var altura by remember { mutableFloatStateOf(1f) }
+    fun levarPara(alvo: Float, ms: Int, depois: () -> Unit = {}) {
+        escopo.launch {
+            animate(arrasto, alvo, animationSpec = tween(ms, easing = FastOutSlowInEasing)) { v, _ -> arrasto = v }
+            depois()
+        }
+    }
+    fun soltar(velocidade: Float) {
+        if (arrasto > altura * 0.3f || velocidade > 1500f) levarPara(altura, 200) { aoFechar() } else levarPara(0f, 220)
+    }
+    val conexao = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y < 0f && arrasto > 0f) {
+                    val novo = (arrasto + available.y).coerceAtLeast(0f)
+                    val usado = novo - arrasto
+                    arrasto = novo
+                    return Offset(0f, usado)
+                }
+                return Offset.Zero
+            }
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (available.y > 0f && source == NestedScrollSource.UserInput) {
+                    arrasto += available.y
+                    return Offset(0f, available.y)
+                }
+                return Offset.Zero
+            }
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (arrasto > 0f) { soltar(available.y); return available }
+                return Velocity.Zero
+            }
+        }
+    }
+    val veuBase by animateFloatAsState(if (visivel) 0.5f else 0f, tween(260), label = "veu")
+    val veu = veuBase * (1f - (arrasto / altura).coerceIn(0f, 1f))
 
     Dialog(
         onDismissRequest = { fechar() },
@@ -89,6 +140,14 @@ fun CaixaDialogo(
             ) {
                 Surface(
                     Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = Espaco.g, vertical = Espaco.g)
+                        .onSizeChanged { altura = it.height.toFloat().coerceAtLeast(1f) }
+                        .offset { IntOffset(0, arrasto.roundToInt()) }
+                        .nestedScroll(conexao)
+                        .draggable(
+                            state = rememberDraggableState { dy -> arrasto = (arrasto + dy).coerceAtLeast(0f) },
+                            orientation = Orientation.Vertical,
+                            onDragStopped = { v -> soltar(v) },
+                        )
                         .shadow(6.dp, RoundedCornerShape(28.dp)),
                     shape = RoundedCornerShape(28.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
