@@ -13,8 +13,8 @@ android {
         applicationId = "com.organizadorpro"
         minSdk = 30
         targetSdk = 37
-        versionCode = 4
-        versionName = "0.1.3"
+        versionCode = 5
+        versionName = "0.1.4"
     }
 
     // A chave fica fora do repositório, em keystore.properties.

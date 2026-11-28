@@ -67,7 +67,8 @@ Uma aba para voltar e conferir o que já foi organizado: **origem → pasta de c
 
 - 🌗 Tema **Sistema, Claro ou Escuro**.
 - ⚫ **Sete fundos escuros** à escolha: Preto, Petróleo, Marinho, Vinho, Grafite, Verde e Roxo.
-- 🌈 **Seis cores de destaque** e a **Automática**, que acompanha o papel de parede (Android 12+).
+- 🌈 **Seis cores de destaque** (Azul, Azul-aço, Verde, Turquesa, Laranja e Cinza) e a **Automática**, que acompanha o papel de parede (Android 12+).
+- ⚙️ **Configurações** em qualquer aba, pela engrenagem no topo.
 
 ## 💾 Backup
 
