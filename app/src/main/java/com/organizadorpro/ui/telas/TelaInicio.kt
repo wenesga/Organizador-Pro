@@ -146,7 +146,7 @@ fun TelaInicio(
         }
     }
 
-    itens.firstOrNull { it.categoria == aberta }?.let { ListaOrganizados(it) { aberta = null } }
+    itens.firstOrNull { it.categoria == aberta }?.let { ListaOrganizados(it, excluir = { a -> vm.excluirArquivos(it.categoria, a) }) { aberta = null } }
 
     if (escolherHora) DialogoHora(c.hora, c.minuto, { escolherHora = false }) { h, m ->
         vm.definirHorario(h, m)

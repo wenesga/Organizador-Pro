@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -89,6 +90,35 @@ class OrganizadorViewModel(app: Application) : AndroidViewModel(app) {
             repo.limparResultado()
             _organizando.value = false
             _avisos.send(Aviso(if (n == 1) "1 arquivo voltou" else "$n arquivos voltaram"))
+            medirEspaco()
+        }
+    }
+
+    /** Apaga os arquivos escolhidos na lista do resultado e tira eles da contagem. */
+    fun excluirArquivos(categoria: String, arquivos: List<com.organizadorpro.data.ArquivoMovido>) {
+        if (arquivos.isEmpty()) return
+        viewModelScope.launch {
+            val r = repo.resultado.first() ?: return@launch
+            val apagados = withContext(Dispatchers.IO) {
+                arquivos.mapNotNull { a ->
+                    val f = File(a.pasta, a.nome)
+                    val t = f.length()
+                    if (!f.exists() || f.delete()) a to t else null
+                }.also { l ->
+                    android.media.MediaScannerConnection.scanFile(
+                        getApplication(), l.map { File(it.first.pasta, it.first.nome).absolutePath }.toTypedArray(), null, null,
+                    )
+                }
+            }
+            val nomes = apagados.map { it.first }.toSet()
+            val bytes = apagados.sumOf { it.second }
+            val itens = r.itens.map {
+                if (it.categoria != categoria) it
+                else it.copy(quantidade = it.quantidade - nomes.size, bytes = it.bytes - bytes, arquivos = it.arquivos.filter { a -> a !in nomes })
+            }.filter { it.quantidade > 0 }
+            if (itens.isEmpty()) repo.limparResultado() else repo.salvarResultado(r.copy(itens = itens))
+            val n = apagados.size
+            _avisos.send(Aviso(if (n == 1) "1 arquivo excluído" else "$n arquivos excluídos"))
             medirEspaco()
         }
     }
