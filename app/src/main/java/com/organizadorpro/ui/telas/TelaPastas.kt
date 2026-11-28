@@ -93,38 +93,18 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, ab
             Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
                 c.origens.forEachIndexed { i, p ->
                     if (i > 0) HorizontalDivider()
-                    val linha: @Composable () -> Unit = {
-                        ListItem(
-                            leadingContent = { Icon(if (p == PASTA_DOWNLOAD) Icons.Outlined.Download else Icons.Outlined.Folder, contentDescription = null) },
-                            headlineContent = { Text(File(p).name) },
-                            supportingContent = if (caminhoCurto(p) == File(p).name) null else { { Text(caminhoCurto(p)) } },
-                            colors = transparente,
-                        )
-                    }
-                    // Deslizar para a esquerda mostra a lixeira e pede confirmação; a linha volta ao lugar.
-                    if (c.origens.size > 1) {
-                        val estado = androidx.compose.material3.rememberSwipeToDismissBoxState()
-                        // A confirmação só abre quando a pessoa SOLTA a linha já deslizada (o valor só muda ao soltar).
-                        // Se ela voltar o dedo antes de soltar, nada abre. Depois a linha volta ao lugar.
-                        androidx.compose.runtime.LaunchedEffect(estado.currentValue) {
-                            if (estado.currentValue == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart) {
-                                removerPasta = p
-                                estado.reset()
-                            }
-                        }
-                        androidx.compose.material3.SwipeToDismissBox(
-                            state = estado,
-                            enableDismissFromStartToEnd = false,
-                            backgroundContent = {
-                                Box(
-                                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.error).padding(end = Espaco.xg),
-                                    contentAlignment = Alignment.CenterEnd,
-                                ) { Icon(Icons.Outlined.Delete, contentDescription = "Remover", tint = MaterialTheme.colorScheme.onError) }
-                            },
-                        ) {
-                            Box(Modifier.background(androidx.compose.material3.CardDefaults.cardColors().containerColor)) { linha() }
-                        }
-                    } else linha()
+                    ListItem(
+                        leadingContent = { Icon(if (p == PASTA_DOWNLOAD) Icons.Outlined.Download else Icons.Outlined.Folder, contentDescription = null) },
+                        headlineContent = { Text(File(p).name) },
+                        supportingContent = if (caminhoCurto(p) == File(p).name) null else { { Text(caminhoCurto(p)) } },
+                        // Lixeira cinza e discreta; abre a confirmação "Remover?". Com uma origem só, não dá para remover.
+                        trailingContent = if (c.origens.size > 1) {
+                            { IconButton(onClick = { removerPasta = p }) {
+                                Icon(androidx.compose.material.icons.Icons.Outlined.Delete, contentDescription = "Remover", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            } }
+                        } else null,
+                        colors = transparente,
+                    )
                 }
                 HorizontalDivider()
                 ListItem(
