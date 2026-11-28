@@ -301,7 +301,7 @@ fun ListaOrganizados(
                         // Lista plana, como nos apps de arquivos: sem cartão nem sombra; só a linha marcada ganha um fundo suave.
                         Box(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                                .background(if (marcado) MaterialTheme.colorScheme.primaryContainer else Color.Transparent),
+                                .background(if (marcado) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent),
                         ) {
                             ListItem(
                                 modifier = Modifier.combinedClickable(
