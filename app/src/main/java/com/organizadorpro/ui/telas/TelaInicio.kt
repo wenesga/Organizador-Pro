@@ -148,7 +148,7 @@ fun TelaInicio(
         }
     }
 
-    itens.firstOrNull { it.categoria == aberta }?.let { ListaOrganizados(it, excluir = { a -> vm.excluirArquivos(it.categoria, a) }, renomear = { a, n -> vm.renomearArquivo(it.categoria, a, n) }) { aberta = null } }
+    itens.firstOrNull { it.categoria == aberta }?.let { ListaOrganizados(it, excluir = { a -> vm.excluirArquivos(it.categoria, a) }, renomear = { a, n -> vm.renomearArquivo(it.categoria, a, n) }, copiar = vm::copiarArquivos, mover = { a, d -> vm.moverArquivos(it.categoria, a, d) }, fechar = { aberta = null }) }
 
     if (escolherHora) DialogoHora(c.hora, c.minuto, { escolherHora = false }) { h, m ->
         vm.definirHorario(h, m)

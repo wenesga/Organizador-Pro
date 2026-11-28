@@ -60,6 +60,7 @@ fun CaixaDialogo(
     acaoHabilitada: Boolean = true,
     destrutivo: Boolean = false,
     textoCancelar: String = "Cancelar",
+    mostrarCancelar: Boolean = true,
     conteudo: @Composable ColumnScope.() -> Unit,
 ) {
     val escopo = rememberCoroutineScope()
@@ -99,7 +100,7 @@ fun CaixaDialogo(
                         )
                         conteudo()
                         Row(Modifier.fillMaxWidth().padding(top = Espaco.gg), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Espaco.g)) {
-                            Pilula(textoCancelar, MaterialTheme.colorScheme.onSurface, true, Modifier.weight(1f)) { fechar() }
+                            if (mostrarCancelar) Pilula(textoCancelar, MaterialTheme.colorScheme.onSurface, true, Modifier.weight(1f)) { fechar() }
                             Pilula(
                                 textoAcao,
                                 if (destrutivo) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,

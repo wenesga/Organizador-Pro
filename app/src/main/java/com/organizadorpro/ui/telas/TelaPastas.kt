@@ -32,6 +32,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -79,17 +84,35 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel) {
             Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp)) {
                 c.origens.forEachIndexed { i, p ->
                     if (i > 0) HorizontalDivider()
-                    ListItem(
-                        leadingContent = { Icon(if (p == PASTA_DOWNLOAD) Icons.Outlined.Download else Icons.Outlined.Folder, contentDescription = null) },
-                        headlineContent = { Text(File(p).name) },
-                        supportingContent = if (caminhoCurto(p) == File(p).name) null else { { Text(caminhoCurto(p)) } },
-                        trailingContent = {
-                            if (c.origens.size > 1) IconButton(onClick = { removerPasta = p }) {
-                                Icon(Icons.Outlined.Close, contentDescription = "Remover")
-                            }
-                        },
-                        colors = transparente,
-                    )
+                    val linha: @Composable () -> Unit = {
+                        ListItem(
+                            leadingContent = { Icon(if (p == PASTA_DOWNLOAD) Icons.Outlined.Download else Icons.Outlined.Folder, contentDescription = null) },
+                            headlineContent = { Text(File(p).name) },
+                            supportingContent = if (caminhoCurto(p) == File(p).name) null else { { Text(caminhoCurto(p)) } },
+                            colors = transparente,
+                        )
+                    }
+                    // Deslizar para a esquerda mostra a lixeira e pede confirmação; a linha volta ao lugar.
+                    if (c.origens.size > 1) {
+                        val estado = androidx.compose.material3.rememberSwipeToDismissBoxState(
+                            confirmValueChange = { v ->
+                                if (v == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart) removerPasta = p
+                                false
+                            },
+                        )
+                        androidx.compose.material3.SwipeToDismissBox(
+                            state = estado,
+                            enableDismissFromStartToEnd = false,
+                            backgroundContent = {
+                                Box(
+                                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.error).padding(end = Espaco.xg),
+                                    contentAlignment = Alignment.CenterEnd,
+                                ) { Icon(Icons.Outlined.Delete, contentDescription = "Remover", tint = MaterialTheme.colorScheme.onError) }
+                            },
+                        ) {
+                            Box(Modifier.background(androidx.compose.material3.CardDefaults.cardColors().containerColor)) { linha() }
+                        }
+                    } else linha()
                 }
                 HorizontalDivider()
                 ListItem(
@@ -172,7 +195,7 @@ private fun Titulo(texto: String) {
 
 /** Navega pelas pastas do armazenamento e devolve a escolhida. */
 @Composable
-private fun SeletorPasta(titulo: String, fechar: () -> Unit, escolher: (String) -> Unit) {
+internal fun SeletorPasta(titulo: String, fechar: () -> Unit, escolher: (String) -> Unit) {
     val raiz = remember { Environment.getExternalStorageDirectory().absolutePath }
     var atual by rememberSaveable { mutableStateOf(raiz) }
     val sub = remember(atual) {

@@ -1,6 +1,16 @@
 package com.organizadorpro.ui.telas
 
 import android.content.Intent
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.DriveFileMove
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.activity.compose.BackHandler
 import com.organizadorpro.ui.CaixaDialogo
 import com.organizadorpro.ui.TextoDaCaixa
 import androidx.compose.ui.graphics.graphicsLayer
@@ -65,6 +75,8 @@ import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
@@ -126,12 +138,18 @@ fun ListaOrganizados(
     item: ItemResultado,
     excluir: (List<ArquivoMovido>) -> Unit,
     renomear: (ArquivoMovido, String) -> Unit,
+    copiar: (List<ArquivoMovido>, String) -> Unit = { _, _ -> },
+    mover: (List<ArquivoMovido>, String) -> Unit = { _, _ -> },
     fechar: (() -> Unit)?,
+    aoMudarSelecao: (Boolean) -> Unit = {},
 ) {
     val contexto = LocalContext.current
     var selecionados by remember { mutableStateOf(setOf<String>()) }
     var confirmar by remember { mutableStateOf(false) }
     var renomeando by remember { mutableStateOf<ArquivoMovido?>(null) }
+    var informando by remember { mutableStateOf<ArquivoMovido?>(null) }
+    var escolhendoDestino by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(selecionados.isNotEmpty()) { aoMudarSelecao(selecionados.isNotEmpty()) }
     fun chave(a: ArquivoMovido) = a.pasta + "/" + a.nome
     fun alternar(a: ArquivoMovido) {
         val k = chave(a)
@@ -142,6 +160,8 @@ fun ListaOrganizados(
     val visual = item.arquivos.isNotEmpty() && item.arquivos.count { temMiniatura(it.nome) } * 2 > item.arquivos.size
 
     val corpo: @Composable (Modifier) -> Unit = { arrastar ->
+        // Voltar com arquivos marcados só desmarca; sair da página fica para o voltar seguinte.
+        BackHandler(enabled = selecionados.isNotEmpty()) { selecionados = emptySet() }
         // Lista longa: altura fixa, para a folha não recalcular o tamanho a cada linha que aparece.
         val altura = if (fechar == null) Modifier.fillMaxSize() else if (item.arquivos.size > 6) Modifier.fillMaxHeight(0.9f) else Modifier
         Column(Modifier.fillMaxWidth().then(altura).then(if (fechar != null) Modifier.navigationBarsPadding() else Modifier)) {
@@ -155,13 +175,13 @@ fun ListaOrganizados(
                                 .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f), RoundedCornerShape(2.dp)),
                         )
                     }
-                    Text(
+                }
+                if (escolhidos.isEmpty()) {
+                    if (fechar != null) Text(
                         item.categoria,
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.padding(horizontal = Espaco.xg),
                     )
-                }
-                if (escolhidos.isEmpty()) {
                     Text(
                         "${item.quantidade} · ${tamanho(item.bytes)}",
                         style = MaterialTheme.typography.bodyMedium,
@@ -169,25 +189,64 @@ fun ListaOrganizados(
                         modifier = Modifier.padding(horizontal = Espaco.xg, vertical = Espaco.p),
                     )
                 } else {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = Espaco.m), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { selecionados = emptySet() }) { Icon(Icons.Outlined.Close, contentDescription = "Cancelar seleção") }
+                    // Barra do topo, no lugar do título: voltar (desmarca), contador e selecionar tudo.
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = Espaco.m, end = Espaco.g, top = Espaco.m),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Espaco.m),
+                    ) {
+                        IconButton(onClick = { selecionados = emptySet() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Cancelar seleção") }
                         Text(
                             if (escolhidos.size == 1) "1 selecionado" else "${escolhidos.size} selecionados",
-                            style = MaterialTheme.typography.titleSmall,
+                            style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(onClick = { selecionados = item.arquivos.map { chave(it) }.toSet() }) { Text("Todos") }
-                        if (escolhidos.size == 1) IconButton(onClick = { renomeando = escolhidos.first() }) {
-                            Icon(Icons.Outlined.Edit, contentDescription = "Renomear")
+                        IconButton(onClick = { selecionados = item.arquivos.map { chave(it) }.toSet() }) {
+                            Icon(Icons.Outlined.SelectAll, contentDescription = "Selecionar todos")
                         }
-                        IconButton(onClick = { confirmar = true }) { Icon(Icons.Outlined.Delete, contentDescription = "Excluir") }
                     }
+                    androidx.compose.foundation.layout.Spacer(Modifier.height(Espaco.m))
                 }
             }
             if (visual) {
+                val gradeEstado = rememberLazyGridState()
+                val escopoGrade = rememberCoroutineScope()
+                var marcando by remember { mutableStateOf(true) }
+                fun indiceEm(pos: Offset): Int? = gradeEstado.layoutInfo.visibleItemsInfo.firstOrNull {
+                    pos.x >= it.offset.x && pos.x < it.offset.x + it.size.width && pos.y >= it.offset.y && pos.y < it.offset.y + it.size.height
+                }?.index
+                fun aplicar(a: ArquivoMovido) {
+                    val k = chave(a)
+                    selecionados = if (marcando) selecionados + k else selecionados - k
+                }
+                fun tocar(a: ArquivoMovido) {
+                    if (selecionados.isNotEmpty()) alternar(a)
+                    else if (ehApk(a.nome)) instalarApk(contexto, File(a.pasta, a.nome))
+                    else abrirArquivo(contexto, a)
+                }
                 LazyVerticalGrid(
+                    state = gradeEstado,
                     columns = GridCells.Adaptive(104.dp),
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier.weight(1f, fill = fechar == null)
+                        .pointerInput(item.arquivos) {
+                            detectTapGestures(onTap = { pos -> indiceEm(pos)?.let { i -> item.arquivos.getOrNull(i)?.let { tocar(it) } } })
+                        }
+                        .pointerInput(item.arquivos) {
+                        // Segurar e arrastar marca (ou desmarca) as miniaturas por onde o dedo passa.
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = { pos ->
+                                indiceEm(pos)?.let { i ->
+                                    item.arquivos.getOrNull(i)?.let { a -> marcando = chave(a) !in selecionados; aplicar(a) }
+                                }
+                            },
+                            onDrag = { change, _ ->
+                                change.consume()
+                                indiceEm(change.position)?.let { i -> item.arquivos.getOrNull(i)?.let { aplicar(it) } }
+                                if (change.position.y < 120f) escopoGrade.launch { gradeEstado.scrollBy(-40f) }
+                                else if (change.position.y > size.height - 120f) escopoGrade.launch { gradeEstado.scrollBy(40f) }
+                            },
+                        )
+                    },
                     contentPadding = PaddingValues(Espaco.g),
                     horizontalArrangement = Arrangement.spacedBy(Espaco.g),
                     verticalArrangement = Arrangement.spacedBy(Espaco.g),
@@ -204,10 +263,7 @@ fun ListaOrganizados(
                                 .clip(forma)
                                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                 .then(if (marcado) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, forma) else Modifier)
-                                .combinedClickable(
-                                    onClick = { if (selecionados.isNotEmpty()) alternar(a) else if (ehApk(a.nome)) instalarApk(contexto, File(a.pasta, a.nome)) else abrirArquivo(contexto, a) },
-                                    onLongClick = { alternar(a) },
-                                ),
+                                ,
                         ) {
                             Miniatura(a)
                             if (!ehImagem(a.nome) && !ehVideo(a.nome)) Text(
@@ -238,7 +294,7 @@ fun ListaOrganizados(
                     }
                 }
             } else {
-                LazyColumn(Modifier.weight(1f, fill = false)) {
+                LazyColumn(Modifier.weight(1f, fill = fechar == null)) {
                     items(item.arquivos, key = { chave(it) }) { a ->
                         val marcado = chave(a) in selecionados
                         ListItem(
@@ -272,9 +328,29 @@ fun ListaOrganizados(
                     }
                 }
             }
+            if (selecionados.isNotEmpty()) BarraDeAcoes(
+                unico = escolhidos.size == 1,
+                aoCompartilhar = { compartilhar(contexto, escolhidos) },
+                aoCopiar = { escolhendoDestino = "copiar" },
+                aoMover = { escolhendoDestino = "mover" },
+                aoInformar = { informando = escolhidos.first() },
+                aoRenomear = { renomeando = escolhidos.first() },
+                aoExcluir = { confirmar = true },
+            )
         }
     }
     if (fechar != null) FolhaDeBaixo(fechar, corpo) else corpo(Modifier)
+    informando?.let { a -> DialogoInformacoes(a) { informando = null } }
+    escolhendoDestino?.let { modo ->
+        SeletorPasta(
+            titulo = if (modo == "copiar") "Copiar para" else "Mover para",
+            fechar = { escolhendoDestino = null },
+        ) { destino ->
+            if (modo == "copiar") copiar(escolhidos, destino) else mover(escolhidos, destino)
+            selecionados = emptySet()
+            escolhendoDestino = null
+        }
+    }
     renomeando?.let { a ->
         DialogoRenomear(a, item.arquivos.map { it.nome }.toSet() - a.nome, { renomeando = null }) { novo ->
             renomear(a, novo)
@@ -549,5 +625,82 @@ private fun DialogoRenomear(a: ArquivoMovido, usados: Set<String>, fechar: () ->
             supportingText = { if (erro != null && novo != a.nome) Text(erro) },
             modifier = Modifier.fillMaxWidth().focusRequester(foco),
         )
+    }
+}
+
+/** Nome, tamanho, data e pasta do arquivo, numa caixa só com Fechar. */
+@Composable
+private fun DialogoInformacoes(a: ArquivoMovido, fechar: () -> Unit) {
+    val f = File(a.pasta, a.nome)
+    val data = java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.forLanguageTag("pt-BR")).format(java.util.Date(f.lastModified()))
+    CaixaDialogo(
+        titulo = "Informações",
+        aoFechar = fechar,
+        textoAcao = "Fechar",
+        aoConfirmar = fechar,
+        mostrarCancelar = false,
+    ) {
+        LinhaInfo("Nome", a.nome)
+        LinhaInfo("Tamanho", tamanho(f.length()))
+        LinhaInfo("Data", data)
+        LinhaInfo("Pasta", caminhoCurto(a.pasta))
+    }
+}
+
+@Composable
+private fun LinhaInfo(rotulo: String, valor: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = Espaco.m), horizontalArrangement = Arrangement.spacedBy(Espaco.g)) {
+        Text(rotulo, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(valor, style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f))
+    }
+}
+
+/** Ações embaixo, com ícone e nome, como na galeria do aparelho. Renomear e Informações ficam em Mais, só com um arquivo marcado. */
+@Composable
+private fun BarraDeAcoes(
+    unico: Boolean,
+    aoCompartilhar: () -> Unit,
+    aoCopiar: () -> Unit,
+    aoMover: () -> Unit,
+    aoInformar: () -> Unit,
+    aoRenomear: () -> Unit,
+    aoExcluir: () -> Unit,
+) {
+    var menu by remember { mutableStateOf(false) }
+    androidx.compose.material3.HorizontalDivider()
+    Row(Modifier.fillMaxWidth().padding(vertical = Espaco.p)) {
+        AcaoDaBarra(Icons.Outlined.Share, "Compart.", aoCompartilhar, Modifier.weight(1f))
+        AcaoDaBarra(Icons.Outlined.ContentCopy, "Copiar", aoCopiar, Modifier.weight(1f))
+        AcaoDaBarra(Icons.Outlined.DriveFileMove, "Mover", aoMover, Modifier.weight(1f))
+        AcaoDaBarra(Icons.Outlined.Delete, "Excluir", aoExcluir, Modifier.weight(1f))
+        if (unico) Box(Modifier.weight(1f)) {
+            AcaoDaBarra(Icons.Outlined.MoreVert, "Mais", { menu = true }, Modifier.fillMaxWidth())
+            androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                androidx.compose.material3.DropdownMenuItem(text = { Text("Renomear") }, onClick = { menu = false; aoRenomear() })
+                androidx.compose.material3.DropdownMenuItem(text = { Text("Informações") }, onClick = { menu = false; aoInformar() })
+            }
+        }
+    }
+}
+
+/** Abre o compartilhar do Android com os arquivos marcados. */
+private fun compartilhar(contexto: android.content.Context, arquivos: List<ArquivoMovido>) {
+    val uris = arquivos.map { FileProvider.getUriForFile(contexto, "${contexto.packageName}.arquivos", File(it.pasta, it.nome)) }
+    val tipos = arquivos.map { MimeTypeMap.getSingleton().getMimeTypeFromExtension(File(it.nome).extension.lowercase()) ?: "*/*" }
+    val tipo = if (tipos.distinct().size == 1) tipos.first() else if (tipos.map { it.substringBefore('/') }.distinct().size == 1) tipos.first().substringBefore('/') + "/*" else "*/*"
+    val intent = if (uris.size == 1) {
+        Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris.first())
+    } else {
+        Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+    }.setType(tipo).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    runCatching { contexto.startActivity(Intent.createChooser(intent, null)) }
+        .onFailure { Toast.makeText(contexto, "Não foi possível compartilhar", Toast.LENGTH_SHORT).show() }
+}
+
+@Composable
+private fun AcaoDaBarra(icone: androidx.compose.ui.graphics.vector.ImageVector, rotulo: String, aoTocar: () -> Unit, modifier: Modifier) {
+    Column(modifier.clickable(onClick = aoTocar).padding(vertical = Espaco.g), horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(icone, contentDescription = null)
+        Text(rotulo, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = Espaco.p))
     }
 }

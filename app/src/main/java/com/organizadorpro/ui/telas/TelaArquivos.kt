@@ -23,9 +23,12 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,15 +56,21 @@ import kotlinx.coroutines.withContext
  * (com selecionar, renomear e excluir). O que foi movido agora fica no Início.
  */
 @Composable
-fun TelaArquivos(c: Configuracao, ativa: Boolean, vm: OrganizadorViewModel) {
+fun TelaArquivos(c: Configuracao, ativa: Boolean, vm: OrganizadorViewModel, bloquearDeslize: (Boolean) -> Unit, aoSelecionar: (Boolean) -> Unit = {}) {
     var origemSel by rememberSaveable { mutableStateOf<String?>(null) }
     var pastaSel by rememberSaveable { mutableStateOf<String?>(null) }
+    var selecionando by remember { mutableStateOf(false) }
     val alteracoes by vm.alteracoes.collectAsStateWithLifecycle()
     val origens by produceState(emptyList<OrigemOrganizada>(), c, alteracoes) {
         value = withContext(Dispatchers.IO) { origensOrganizadas(c) }
     }
     val origem = origens.firstOrNull { it.caminho == origemSel }
     val pasta = origem?.pastas?.firstOrNull { it.caminho == pastaSel }
+
+    // Dentro de uma pasta, o deslize de abas é desligado: um toque com movimento para o lado levava para outra aba.
+    LaunchedEffect(ativa, pasta != null) { bloquearDeslize(ativa && pasta != null) }
+    LaunchedEffect(ativa, selecionando) { aoSelecionar(ativa && selecionando) }
+    DisposableEffect(Unit) { onDispose { bloquearDeslize(false); aoSelecionar(false) } }
 
     BackHandler(enabled = ativa && origemSel != null) {
         if (pastaSel != null) pastaSel = null else origemSel = null
@@ -73,7 +82,7 @@ fun TelaArquivos(c: Configuracao, ativa: Boolean, vm: OrganizadorViewModel) {
             origem != null -> origem.titulo
             else -> "Arquivos"
         }
-        Row(
+        if (!(selecionando && pasta != null)) Row(
             Modifier.fillMaxWidth().padding(horizontal = Espaco.m, vertical = Espaco.m),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -97,7 +106,10 @@ fun TelaArquivos(c: Configuracao, ativa: Boolean, vm: OrganizadorViewModel) {
                     item = ItemResultado(pasta.nome, arquivos.size, arquivos.sumOf { File(it.pasta, it.nome).length() }, arquivos),
                     excluir = { a -> vm.excluirArquivos(pasta.nome, a) },
                     renomear = { a, n -> vm.renomearArquivo(pasta.nome, a, n) },
+                    copiar = vm::copiarArquivos,
+                    mover = { a, d -> vm.moverArquivos(pasta.nome, a, d) },
                     fechar = null,
+                    aoMudarSelecao = { selecionando = it },
                 )
             }
             origem != null -> LazyColumn(contentPadding = PaddingValues(Espaco.gg)) {

@@ -45,3 +45,16 @@ fun origensOrganizadas(c: Configuracao): List<OrigemOrganizada> {
 fun arquivosDaPasta(caminho: String): List<ArquivoMovido> =
     File(caminho).listFiles()?.filter { it.isFile }?.sortedBy { it.name.lowercase() }
         ?.map { ArquivoMovido(it.name, it.parent ?: caminho) }.orEmpty()
+
+/** "foto.jpg" vira "foto (1).jpg" se já existir. */
+fun nomeLivre(f: File): File {
+    if (!f.exists()) return f
+    val base = f.nameWithoutExtension
+    val ext = f.extension.let { if (it.isEmpty()) "" else ".$it" }
+    var i = 1
+    while (true) {
+        val c = File(f.parentFile, "$base ($i)$ext")
+        if (!c.exists()) return c
+        i++
+    }
+}

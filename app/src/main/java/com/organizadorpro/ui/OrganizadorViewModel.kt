@@ -132,6 +132,61 @@ class OrganizadorViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Copia os arquivos para outra pasta; nome repetido vira "nome (1)". */
+    fun copiarArquivos(arquivos: List<com.organizadorpro.data.ArquivoMovido>, destino: String) {
+        if (arquivos.isEmpty()) return
+        viewModelScope.launch {
+            val n = withContext(Dispatchers.IO) {
+                val d = File(destino).apply { mkdirs() }
+                val novos = mutableListOf<String>()
+                val feitos = arquivos.count { a ->
+                    runCatching {
+                        val alvo = com.organizadorpro.data.nomeLivre(File(d, a.nome))
+                        File(a.pasta, a.nome).copyTo(alvo)
+                        novos += alvo.absolutePath
+                    }.isSuccess
+                }
+                android.media.MediaScannerConnection.scanFile(getApplication(), novos.toTypedArray(), null, null)
+                feitos
+            }
+            _alteracoes.value++
+            _avisos.send(Aviso(if (n == 1) "1 arquivo copiado" else "$n arquivos copiados"))
+        }
+    }
+
+    /** Move os arquivos para outra pasta e tira eles da contagem do resultado. */
+    fun moverArquivos(categoria: String, arquivos: List<com.organizadorpro.data.ArquivoMovido>, destino: String) {
+        if (arquivos.isEmpty()) return
+        viewModelScope.launch {
+            val r = repo.resultado.first()
+            val movidos = withContext(Dispatchers.IO) {
+                val d = File(destino).apply { mkdirs() }
+                val tocados = mutableListOf<String>()
+                arquivos.mapNotNull { a ->
+                    val de = File(a.pasta, a.nome)
+                    if (de.parentFile?.absolutePath == d.absolutePath) return@mapNotNull null
+                    val alvo = com.organizadorpro.data.nomeLivre(File(d, a.nome))
+                    val t = de.length()
+                    val ok = de.renameTo(alvo) || runCatching { de.copyTo(alvo); de.delete() }.getOrDefault(false)
+                    if (ok) { tocados += de.absolutePath; tocados += alvo.absolutePath; a to t } else null
+                }.also { android.media.MediaScannerConnection.scanFile(getApplication(), tocados.toTypedArray(), null, null) }
+            }
+            val nomes = movidos.map { it.first }.toSet()
+            val bytes = movidos.sumOf { it.second }
+            if (r != null) {
+                val itens = r.itens.map {
+                    if (it.categoria != categoria) it
+                    else it.copy(quantidade = it.quantidade - nomes.size, bytes = it.bytes - bytes, arquivos = it.arquivos.filter { a -> a !in nomes })
+                }.filter { it.quantidade > 0 }
+                if (itens.isEmpty()) repo.limparResultado() else repo.salvarResultado(r.copy(itens = itens))
+            }
+            _alteracoes.value++
+            val n = movidos.size
+            _avisos.send(Aviso(if (n == 1) "1 arquivo movido" else "$n arquivos movidos"))
+            medirEspaco()
+        }
+    }
+
     /** Renomeia um arquivo da lista do resultado, no disco e no registro. */
     fun renomearArquivo(categoria: String, antigo: com.organizadorpro.data.ArquivoMovido, novoNome: String) {
         viewModelScope.launch {

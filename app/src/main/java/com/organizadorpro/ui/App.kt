@@ -93,6 +93,7 @@ fun App(vm: OrganizadorViewModel = viewModel()) {
     var configAberta by rememberSaveable { mutableStateOf(false) }
     // Voltar segue o caminho da pessoa: volta à aba de onde ela veio. Sem caminho, sai do app.
     var trilha by rememberSaveable { mutableStateOf(arrayListOf<Int>()) }
+    var ocultarNav by remember { mutableStateOf(false) }
     fun mudar(nova: Aba) {
         if (nova == aba) return
         val i = trilha.lastIndexOf(nova.ordinal)
@@ -122,7 +123,7 @@ fun App(vm: OrganizadorViewModel = viewModel()) {
     } else Scaffold(
         snackbarHost = { SnackbarHost(snack) },
         bottomBar = {
-            NavigationBar {
+            if (!ocultarNav) NavigationBar {
                 Aba.entries.forEach { a ->
                     NavigationBarItem(
                         selected = aba == a,
@@ -136,6 +137,7 @@ fun App(vm: OrganizadorViewModel = viewModel()) {
     ) { margens ->
         val c = config ?: return@Scaffold
         // Deslizar de lado troca de aba, e o botão de baixo e o voltar acompanham.
+        var deslizeLivre by remember { mutableStateOf(true) }
         val paginas = rememberPagerState(initialPage = aba.ordinal) { Aba.entries.size }
         LaunchedEffect(aba) {
             if (paginas.currentPage != aba.ordinal) paginas.animateScrollToPage(aba.ordinal)
@@ -144,6 +146,7 @@ fun App(vm: OrganizadorViewModel = viewModel()) {
         // As três abas ficam prontas: sem isso, o primeiro deslize rápido a partir do Início era ignorado.
         HorizontalPager(
             state = paginas,
+            userScrollEnabled = deslizeLivre,
             modifier = Modifier.padding(margens),
             beyondViewportPageCount = Aba.entries.size,
             verticalAlignment = Alignment.Top,
@@ -154,7 +157,7 @@ fun App(vm: OrganizadorViewModel = viewModel()) {
                 Aba.INICIO -> TelaInicio(c, resultado, permissao, organizando, vm) { configAberta = true }
                 Aba.CATEGORIAS -> TelaCategorias(c, espaco, vm)
                 Aba.PASTAS -> TelaPastas(c, permissao, vm)
-                Aba.ARQUIVOS -> TelaArquivos(c, aba == Aba.ARQUIVOS, vm)
+                Aba.ARQUIVOS -> TelaArquivos(c, aba == Aba.ARQUIVOS, vm, { deslizeLivre = !it }, { ocultarNav = it })
             }
         }
     }
