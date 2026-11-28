@@ -54,7 +54,17 @@ private enum class Escolha { ORIGEM, DESTINO }
 @Composable
 fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel) {
     var escolha by rememberSaveable { mutableStateOf<Escolha?>(null) }
+    var removerPasta by remember { mutableStateOf<String?>(null) }
     val transparente = ListItemDefaults.colors(containerColor = Color.Transparent)
+    removerPasta?.let { p ->
+        AlertDialog(
+            onDismissRequest = { removerPasta = null },
+            title = { Text("Remover pasta?") },
+            text = { Text("${File(p).name} deixa de ser organizada. Os arquivos dela não são apagados.") },
+            confirmButton = { TextButton(onClick = { vm.removerOrigem(p); removerPasta = null }) { Text("Remover") } },
+            dismissButton = { TextButton(onClick = { removerPasta = null }) { Text("Cancelar") } },
+        )
+    }
 
     LazyColumn(
         contentPadding = PaddingValues(Espaco.gg),
@@ -73,7 +83,7 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel) {
                         headlineContent = { Text(File(p).name) },
                         supportingContent = { Text(caminhoCurto(p)) },
                         trailingContent = {
-                            if (c.origens.size > 1) IconButton(onClick = { vm.removerOrigem(p) }) {
+                            if (c.origens.size > 1) IconButton(onClick = { removerPasta = p }) {
                                 Icon(Icons.Outlined.Close, contentDescription = "Remover")
                             }
                         },

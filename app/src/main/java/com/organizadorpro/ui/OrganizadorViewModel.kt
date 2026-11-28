@@ -38,6 +38,10 @@ class OrganizadorViewModel(app: Application) : AndroidViewModel(app) {
     private val _permissao = MutableStateFlow(Environment.isExternalStorageManager())
     val permissao = _permissao.asStateFlow()
 
+    /** Sobe a cada mudança no disco feita pelo app, para a aba Arquivos recarregar. */
+    private val _alteracoes = MutableStateFlow(0)
+    val alteracoes = _alteracoes.asStateFlow()
+
     private val _organizando = MutableStateFlow(false)
     val organizando = _organizando.asStateFlow()
 
@@ -68,6 +72,7 @@ class OrganizadorViewModel(app: Application) : AndroidViewModel(app) {
             val c = repo.config()
             val r = withContext(Dispatchers.IO) { Organizador(getApplication()).organizar(c) }
             repo.salvarResultado(r)
+            _alteracoes.value++
             _organizando.value = false
             _avisos.send(
                 when (r.total) {
@@ -88,6 +93,7 @@ class OrganizadorViewModel(app: Application) : AndroidViewModel(app) {
             val c = repo.config()
             val n = withContext(Dispatchers.IO) { Organizador(getApplication()).desfazer(c) }
             repo.limparResultado()
+            _alteracoes.value++
             _organizando.value = false
             _avisos.send(Aviso(if (n == 1) "1 arquivo voltou" else "$n arquivos voltaram"))
             medirEspaco()
@@ -98,7 +104,7 @@ class OrganizadorViewModel(app: Application) : AndroidViewModel(app) {
     fun excluirArquivos(categoria: String, arquivos: List<com.organizadorpro.data.ArquivoMovido>) {
         if (arquivos.isEmpty()) return
         viewModelScope.launch {
-            val r = repo.resultado.first() ?: return@launch
+            val r = repo.resultado.first()
             val apagados = withContext(Dispatchers.IO) {
                 arquivos.mapNotNull { a ->
                     val f = File(a.pasta, a.nome)
@@ -112,11 +118,14 @@ class OrganizadorViewModel(app: Application) : AndroidViewModel(app) {
             }
             val nomes = apagados.map { it.first }.toSet()
             val bytes = apagados.sumOf { it.second }
+            if (r != null) {
             val itens = r.itens.map {
                 if (it.categoria != categoria) it
                 else it.copy(quantidade = it.quantidade - nomes.size, bytes = it.bytes - bytes, arquivos = it.arquivos.filter { a -> a !in nomes })
             }.filter { it.quantidade > 0 }
             if (itens.isEmpty()) repo.limparResultado() else repo.salvarResultado(r.copy(itens = itens))
+            }
+            _alteracoes.value++
             val n = apagados.size
             _avisos.send(Aviso(if (n == 1) "1 arquivo excluído" else "$n arquivos excluídos"))
             medirEspaco()
@@ -126,7 +135,7 @@ class OrganizadorViewModel(app: Application) : AndroidViewModel(app) {
     /** Renomeia um arquivo da lista do resultado, no disco e no registro. */
     fun renomearArquivo(categoria: String, antigo: com.organizadorpro.data.ArquivoMovido, novoNome: String) {
         viewModelScope.launch {
-            val r = repo.resultado.first() ?: return@launch
+            val r = repo.resultado.first()
             val de = File(antigo.pasta, antigo.nome)
             val para = File(antigo.pasta, novoNome)
             val ok = withContext(Dispatchers.IO) {
@@ -137,11 +146,14 @@ class OrganizadorViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
             if (!ok) { _avisos.send(Aviso("Não foi possível renomear")); return@launch }
-            val itens = r.itens.map {
-                if (it.categoria != categoria) it
-                else it.copy(arquivos = it.arquivos.map { a -> if (a == antigo) a.copy(nome = novoNome) else a })
+            if (r != null) {
+                val itens = r.itens.map {
+                    if (it.categoria != categoria) it
+                    else it.copy(arquivos = it.arquivos.map { a -> if (a == antigo) a.copy(nome = novoNome) else a })
+                }
+                repo.salvarResultado(r.copy(itens = itens))
             }
-            repo.salvarResultado(r.copy(itens = itens))
+            _alteracoes.value++
             _avisos.send(Aviso("Arquivo renomeado"))
         }
     }

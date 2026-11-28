@@ -1,6 +1,13 @@
 package com.organizadorpro.ui.telas
 
 import android.content.Intent
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.shadow
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.LaunchedEffect
@@ -117,7 +124,7 @@ fun ListaOrganizados(
     item: ItemResultado,
     excluir: (List<ArquivoMovido>) -> Unit,
     renomear: (ArquivoMovido, String) -> Unit,
-    fechar: () -> Unit,
+    fechar: (() -> Unit)?,
 ) {
     val contexto = LocalContext.current
     var selecionados by remember { mutableStateOf(setOf<String>()) }
@@ -132,24 +139,26 @@ fun ListaOrganizados(
     // Cartão de imagens ou vídeos vira grade de miniaturas; os outros ficam em lista de nomes.
     val visual = item.arquivos.isNotEmpty() && item.arquivos.count { temMiniatura(it.nome) } * 2 > item.arquivos.size
 
-    FolhaDeBaixo(fechar) { arrastar ->
+    val corpo: @Composable (Modifier) -> Unit = { arrastar ->
         // Lista longa: altura fixa, para a folha não recalcular o tamanho a cada linha que aparece.
-        val altura = if (item.arquivos.size > 6) Modifier.fillMaxHeight(0.9f) else Modifier
-        Column(Modifier.fillMaxWidth().then(altura).navigationBarsPadding()) {
+        val altura = if (fechar == null) Modifier.fillMaxSize() else if (item.arquivos.size > 6) Modifier.fillMaxHeight(0.9f) else Modifier
+        Column(Modifier.fillMaxWidth().then(altura).then(if (fechar != null) Modifier.navigationBarsPadding() else Modifier)) {
             Column(
                 Modifier.fillMaxWidth().then(arrastar),
             ) {
-                Box(Modifier.fillMaxWidth().padding(top = Espaco.g, bottom = Espaco.m), contentAlignment = Alignment.Center) {
-                    Box(
-                        Modifier.width(32.dp).height(4.dp)
-                            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f), RoundedCornerShape(2.dp)),
+                if (fechar != null) {
+                    Box(Modifier.fillMaxWidth().padding(top = Espaco.g, bottom = Espaco.m), contentAlignment = Alignment.Center) {
+                        Box(
+                            Modifier.width(32.dp).height(4.dp)
+                                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f), RoundedCornerShape(2.dp)),
+                        )
+                    }
+                    Text(
+                        item.categoria,
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.padding(horizontal = Espaco.xg),
                     )
                 }
-                Text(
-                    item.categoria,
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(horizontal = Espaco.xg),
-                )
                 if (escolhidos.isEmpty()) {
                     Text(
                         "${item.quantidade} · ${tamanho(item.bytes)}",
@@ -177,15 +186,22 @@ fun ListaOrganizados(
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(104.dp),
                     modifier = Modifier.weight(1f, fill = false),
-                    contentPadding = PaddingValues(Espaco.m),
-                    horizontalArrangement = Arrangement.spacedBy(Espaco.p),
-                    verticalArrangement = Arrangement.spacedBy(Espaco.p),
+                    contentPadding = PaddingValues(Espaco.g),
+                    horizontalArrangement = Arrangement.spacedBy(Espaco.g),
+                    verticalArrangement = Arrangement.spacedBy(Espaco.g),
                 ) {
                     items(item.arquivos, key = { chave(it) }) { a ->
                         val marcado = chave(a) in selecionados
+                        val forma = RoundedCornerShape(14.dp)
+                        // Marcada, a miniatura encolhe um pouco e ganha um anel: dá para ver o que está escolhido sem esconder a imagem.
+                        val escala by animateFloatAsState(if (marcado) 0.92f else 1f, tween(160), label = "escala")
                         Box(
-                            Modifier.aspectRatio(1f).clip(RoundedCornerShape(10.dp))
+                            Modifier.aspectRatio(1f)
+                                .graphicsLayer { scaleX = escala; scaleY = escala }
+                                .shadow(3.dp, forma)
+                                .clip(forma)
                                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                .then(if (marcado) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, forma) else Modifier)
                                 .combinedClickable(
                                     onClick = { if (selecionados.isNotEmpty()) alternar(a) else if (ehApk(a.nome)) instalarApk(contexto, File(a.pasta, a.nome)) else abrirArquivo(contexto, a) },
                                     onLongClick = { alternar(a) },
@@ -196,17 +212,18 @@ fun ListaOrganizados(
                                 a.nome, maxLines = 2, overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.labelSmall, color = Color.White,
                                 modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth()
-                                    .background(Color.Black.copy(alpha = 0.55f)).padding(horizontal = 6.dp, vertical = 3.dp),
+                                    .background(Color.Black.copy(alpha = 0.55f)).padding(horizontal = 8.dp, vertical = 4.dp),
                             )
-                            if (ehVideo(a.nome)) Icon(
-                                Icons.Outlined.PlayCircle, contentDescription = null, tint = Color.White,
-                                modifier = Modifier.align(Alignment.Center).size(32.dp),
-                            )
-                            if (marcado) Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)))
-                            if (selecionados.isNotEmpty()) Checkbox(
-                                checked = marcado, onCheckedChange = null,
-                                modifier = Modifier.align(Alignment.TopStart).padding(Espaco.p),
-                            )
+                            if (ehVideo(a.nome)) Box(
+                                Modifier.align(Alignment.Center).size(36.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)),
+                                contentAlignment = Alignment.Center,
+                            ) { Icon(Icons.Outlined.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp)) }
+                            if (selecionados.isNotEmpty()) Box(
+                                Modifier.align(Alignment.TopEnd).padding(8.dp).size(22.dp).clip(CircleShape)
+                                    .background(if (marcado) MaterialTheme.colorScheme.primary else Color.Black.copy(alpha = 0.35f))
+                                    .border(1.5.dp, Color.White, CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) { if (marcado) Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(15.dp)) }
                         }
                     }
                     if (item.quantidade > item.arquivos.size) item(span = { GridItemSpan(maxLineSpan) }) {
@@ -255,6 +272,7 @@ fun ListaOrganizados(
             }
         }
     }
+    if (fechar != null) FolhaDeBaixo(fechar, corpo) else corpo(Modifier)
     renomeando?.let { a ->
         DialogoRenomear(a, item.arquivos.map { it.nome }.toSet() - a.nome, { renomeando = null }) { novo ->
             renomear(a, novo)

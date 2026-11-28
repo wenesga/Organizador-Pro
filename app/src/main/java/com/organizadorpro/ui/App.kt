@@ -20,6 +20,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Folder
@@ -48,6 +50,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.organizadorpro.ui.telas.TelaCategorias
+import com.organizadorpro.ui.telas.TelaArquivos
 import com.organizadorpro.ui.telas.TelaConfiguracoes
 import com.organizadorpro.ui.telas.TelaInicio
 import com.organizadorpro.ui.telas.TelaPastas
@@ -56,6 +59,7 @@ private enum class Aba(val rotulo: String, val cheio: ImageVector, val vazio: Im
     INICIO("Início", Icons.Filled.Home, Icons.Outlined.Home),
     CATEGORIAS("Categorias", Icons.Filled.Category, Icons.Outlined.Category),
     PASTAS("Pastas", Icons.Filled.Folder, Icons.Outlined.Folder),
+    ARQUIVOS("Arquivos", Icons.Filled.FolderOpen, Icons.Outlined.FolderOpen),
 }
 
 @Composable
@@ -150,6 +154,7 @@ fun App(vm: OrganizadorViewModel = viewModel()) {
                 Aba.INICIO -> TelaInicio(c, resultado, permissao, organizando, vm) { configAberta = true }
                 Aba.CATEGORIAS -> TelaCategorias(c, espaco, vm)
                 Aba.PASTAS -> TelaPastas(c, permissao, vm)
+                Aba.ARQUIVOS -> TelaArquivos(c, aba == Aba.ARQUIVOS, vm)
             }
         }
     }
