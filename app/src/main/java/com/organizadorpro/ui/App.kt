@@ -19,12 +19,12 @@ import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.RuleFolder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.outlined.Category
-import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.RuleFolder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -58,7 +58,7 @@ import com.organizadorpro.ui.telas.TelaPastas
 private enum class Aba(val rotulo: String, val cheio: ImageVector, val vazio: ImageVector) {
     INICIO("Início", Icons.Filled.Home, Icons.Outlined.Home),
     CATEGORIAS("Categorias", Icons.Filled.Category, Icons.Outlined.Category),
-    PASTAS("Pastas", Icons.Filled.Folder, Icons.Outlined.Folder),
+    PASTAS("Pastas", Icons.Filled.RuleFolder, Icons.Outlined.RuleFolder),
     ARQUIVOS("Arquivos", Icons.Filled.FolderOpen, Icons.Outlined.FolderOpen),
 }
 
