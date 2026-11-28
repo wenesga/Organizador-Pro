@@ -261,7 +261,7 @@ class OrganizadorViewModel(app: Application) : AndroidViewModel(app) {
                 getApplication<android.app.Application>().contentResolver.openOutputStream(destino, "wt")!!
                     .use { it.write(repo.exportar().toByteArray()) }
             }.isSuccess
-            _avisos.send(Aviso(if (ok) "Configurações exportadas" else "Não foi possível exportar"))
+            _avisos.send(Aviso(if (ok) "Backup feito" else "Não foi possível fazer o backup"))
         }
     }
 
@@ -273,7 +273,7 @@ class OrganizadorViewModel(app: Application) : AndroidViewModel(app) {
             }.getOrNull()
             val ok = texto != null && repo.importar(texto)
             if (ok) Agendador.atualizar(getApplication(), repo.config())
-            _avisos.send(Aviso(if (ok) "Configurações importadas" else "Arquivo inválido"))
+            _avisos.send(Aviso(if (ok) "Backup restaurado" else "Arquivo inválido"))
         }
     }
 

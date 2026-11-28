@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -58,7 +59,7 @@ import kotlinx.coroutines.withContext
  * (com selecionar, renomear e excluir). O que foi movido agora fica no Início.
  */
 @Composable
-fun TelaArquivos(c: Configuracao, ativa: Boolean, vm: OrganizadorViewModel, bloquearDeslize: (Boolean) -> Unit, aoSelecionar: (Boolean) -> Unit = {}) {
+fun TelaArquivos(c: Configuracao, ativa: Boolean, vm: OrganizadorViewModel, bloquearDeslize: (Boolean) -> Unit, aoSelecionar: (Boolean) -> Unit = {}, abrirConfig: () -> Unit = {}) {
     var origemSel by rememberSaveable { mutableStateOf<String?>(null) }
     var pastaSel by rememberSaveable { mutableStateOf<String?>(null) }
     var selecionando by remember { mutableStateOf(false) }
@@ -111,12 +112,13 @@ fun TelaArquivos(c: Configuracao, ativa: Boolean, vm: OrganizadorViewModel, bloq
             if (origem != null) IconButton(onClick = { if (pasta != null) pastaSel = null else origemSel = null }) {
                 Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Voltar")
             }
-            Column(Modifier.padding(start = if (origem != null) 0.dp else Espaco.m)) {
+            Column(Modifier.weight(1f).padding(start = if (origem != null) 0.dp else Espaco.m)) {
                 Text(titulo, style = MaterialTheme.typography.headlineMedium)
                 if (pasta != null && origem != null) {
                     Text(origem.titulo, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+            IconButton(onClick = abrirConfig) { Icon(Icons.Outlined.Settings, contentDescription = "Configurações") }
         }
         val transparente = ListItemDefaults.colors(containerColor = Color.Transparent)
         when {
@@ -136,7 +138,7 @@ fun TelaArquivos(c: Configuracao, ativa: Boolean, vm: OrganizadorViewModel, bloq
             }
             origem != null -> LazyColumn(contentPadding = PaddingValues(Espaco.gg)) {
                 item {
-                    Card(shape = MaterialTheme.shapes.large, elevation = CardDefaults.cardElevation(3.dp)) {
+                    Card(shape = MaterialTheme.shapes.large, elevation = CardDefaults.cardElevation(3.dp), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
                         origem.pastas.forEachIndexed { i, p ->
                             if (i > 0) HorizontalDivider()
                             val destaque = corCategoria(p.cor).second
@@ -161,7 +163,7 @@ fun TelaArquivos(c: Configuracao, ativa: Boolean, vm: OrganizadorViewModel, bloq
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else item {
-                    Card(shape = MaterialTheme.shapes.large, elevation = CardDefaults.cardElevation(3.dp)) {
+                    Card(shape = MaterialTheme.shapes.large, elevation = CardDefaults.cardElevation(3.dp), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
                         origens.forEachIndexed { i, o ->
                             if (i > 0) HorizontalDivider()
                             ListItem(

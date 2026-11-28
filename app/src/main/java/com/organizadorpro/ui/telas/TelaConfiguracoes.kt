@@ -2,6 +2,8 @@ package com.organizadorpro.ui.telas
 
 import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,7 +49,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import com.organizadorpro.ui.theme.amostraAutomatica
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -59,7 +60,7 @@ import com.organizadorpro.data.FundoEscuro
 import com.organizadorpro.data.ModoTema
 import com.organizadorpro.ui.OrganizadorViewModel
 import com.organizadorpro.ui.theme.Espaco
-import com.organizadorpro.ui.theme.amostra
+import com.organizadorpro.ui.theme.amostraDe
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -91,18 +92,15 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
         ) {
             Text("Tema", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = Espaco.p))
-            Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp)) {
+            Card(
+                shape = MaterialTheme.shapes.large,
+                elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp),
+                colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+            ) {
                 Column(Modifier.fillMaxWidth().padding(Espaco.gg)) {
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        ModoTema.entries.forEachIndexed { i, m ->
-                            SegmentedButton(
-                                selected = c.modoTema == m,
-                                onClick = { vm.definirModoTema(m) },
-                                shape = SegmentedButtonDefaults.itemShape(i, ModoTema.entries.size),
-                                icon = {},
-                            ) { Text(m.rotulo) }
-                        }
-                    }
+                    com.organizadorpro.ui.Segmentado(ModoTema.entries.map { it to it.rotulo }, c.modoTema) { vm.definirModoTema(it) }
+                    Spacer(Modifier.height(Espaco.g))
+                    com.organizadorpro.ui.Divisor()
                     if (escuro) {
                         Spacer(Modifier.height(Espaco.g))
                         Text("Fundo escuro · " + c.fundoEscuro.rotulo, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -122,6 +120,8 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
                         }
                     }
                     Spacer(Modifier.height(Espaco.g))
+                    com.organizadorpro.ui.Divisor()
+                    Spacer(Modifier.height(Espaco.g))
                     Text("Destaque · " + c.corDestaque.rotulo, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(Espaco.m))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -129,10 +129,7 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
                             val marcada = c.corDestaque == cor
                             Box(
                                 Modifier.size(40.dp).clip(CircleShape)
-                                    .background(
-                                        if (cor == CorDestaque.AUTOMATICA) amostraAutomatica(contexto, escuro)
-                                        else amostra(cor, escuro),
-                                    )
+                                    .background(amostraDe(cor, escuro, contexto))
                                     .then(if (marcada) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
                                     .clickable(role = Role.RadioButton) { vm.definirCorDestaque(cor) }
                                     .semantics { contentDescription = cor.rotulo; selected = marcada },
@@ -152,13 +149,35 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
             val importar = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
                 u?.let(vm::importar)
             }
-            Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp)) {
+            // Os dois lado a lado num cartão, com o botão do Lê Pra Mim: retângulo de cantos pequenos (8 dp), com ícone e texto.
+            Card(
+                shape = MaterialTheme.shapes.large,
+                elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp),
+                colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+            ) {
                 Row(Modifier.fillMaxWidth().padding(Espaco.gg), horizontalArrangement = Arrangement.spacedBy(Espaco.g)) {
-                    OutlinedButton(onClick = { exportar.launch("organizador-pro.json") }, modifier = Modifier.weight(1f)) {
-                        Text("Exportar", maxLines = 1)
+                    androidx.compose.material3.Button(
+                        onClick = { exportar.launch("organizador-pro.json") },
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+                        colors = com.organizadorpro.ui.theme.corBotao(),
+                    ) {
+                        Icon(androidx.compose.material.icons.Icons.Outlined.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(Espaco.m))
+                        Text("Backup", maxLines = 1)
                     }
-                    OutlinedButton(onClick = { importar.launch(arrayOf("application/json", "text/*", "application/octet-stream")) }, modifier = Modifier.weight(1f)) {
-                        Text("Importar", maxLines = 1)
+                    androidx.compose.material3.Button(
+                        onClick = { importar.launch(arrayOf("application/json", "text/*", "application/octet-stream")) },
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ),
+                    ) {
+                        Icon(androidx.compose.material.icons.Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(Espaco.m))
+                        Text("Restaurar", maxLines = 1)
                     }
                 }
             }

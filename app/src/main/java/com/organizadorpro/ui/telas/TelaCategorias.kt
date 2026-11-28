@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -70,7 +71,7 @@ import com.organizadorpro.ui.theme.QTD_CORES
 import com.organizadorpro.ui.theme.corCategoria
 
 @Composable
-fun TelaCategorias(c: Configuracao, espaco: Map<String, Long>, vm: OrganizadorViewModel) {
+fun TelaCategorias(c: Configuracao, espaco: Map<String, Long>, vm: OrganizadorViewModel, abrirConfig: () -> Unit = {}) {
     var editando by remember { mutableStateOf<Categoria?>(null) }
     var menu by remember { mutableStateOf(false) }
 
@@ -87,6 +88,9 @@ fun TelaCategorias(c: Configuracao, espaco: Map<String, Long>, vm: OrganizadorVi
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Categorias", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f).padding(vertical = Espaco.m))
+                    androidx.compose.material3.IconButton(onClick = abrirConfig) {
+                        Icon(androidx.compose.material.icons.Icons.Outlined.Settings, contentDescription = "Configurações")
+                    }
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = "Mais opções") }
                         DropdownMenu(
@@ -128,6 +132,7 @@ fun TelaCategorias(c: Configuracao, espaco: Map<String, Long>, vm: OrganizadorVi
         FloatingActionButton(
             onClick = { editando = Categoria(vm.novoId(), "", emptyList(), "pasta", c.categorias.size % QTD_CORES) },
             modifier = Modifier.align(Alignment.BottomEnd).padding(Espaco.gg),
+            containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
         ) { Icon(Icons.Outlined.Add, contentDescription = "Adicionar categoria") }
     }
 
@@ -150,7 +155,7 @@ private fun resumoExtensoes(ext: List<String>): String =
 @Composable
 private fun BarraEspaco(c: Configuracao, espaco: Map<String, Long>) {
     val total = espaco.values.sum()
-    Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+    Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
         Column(Modifier.fillMaxWidth().padding(Espaco.gg)) {
             Text("Espaço organizado", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(Espaco.m))

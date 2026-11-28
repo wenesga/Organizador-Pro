@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -26,69 +27,108 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
-/** Destaque: texto no escuro (tom claro), botão no escuro (tom forte) e claro (tom forte). */
-private val Paletas = mapOf(
-    CorDestaque.AZUL to Triple(0xFF60A5FA, 0xFF2F6FEB, 0xFF3D7FEF),
-    CorDestaque.VERDE to Triple(0xFF4ADE80, 0xFF0E9F6E, 0xFF0E9F6E),
-    CorDestaque.ROXO to Triple(0xFFB794F6, 0xFF8E6BD6, 0xFF8E6BD6),
-    CorDestaque.TURQUESA to Triple(0xFF4DB6AC, 0xFF1F8F85, 0xFF1F8F85),
-    CorDestaque.LARANJA to Triple(0xFFF4A261, 0xFFD9803A, 0xFFD9803A),
-    CorDestaque.ROSA to Triple(0xFFFB7185, 0xFFD9638A, 0xFFD9638A),
+// ---- Mesmo tema do Lê Pra Mim: base neutra no claro, fundos escuros com cartões calculados e destaque com dois tons ----
+
+private val EsquemaClaro = lightColorScheme(
+    primary = Color(0xFF1B6B4E), onPrimary = Color(0xFFFFFFFF), primaryContainer = Color(0xFFA6F2CD), onPrimaryContainer = Color(0xFF002115),
+    secondary = Color(0xFF4C6358), onSecondary = Color(0xFFFFFFFF), secondaryContainer = Color(0xFFCEE9DA), onSecondaryContainer = Color(0xFF092017),
+    tertiary = Color(0xFF3E6374), onTertiary = Color(0xFFFFFFFF), tertiaryContainer = Color(0xFFC2E8FC), onTertiaryContainer = Color(0xFF001F2A),
+    error = Color(0xFFBA1A1A), onError = Color(0xFFFFFFFF), errorContainer = Color(0xFFFFDAD6), onErrorContainer = Color(0xFF410002),
 )
 
-/** Cor mostrada no círculo de escolha: a do botão no modo atual. */
-fun amostra(c: CorDestaque, escuro: Boolean = false): Color {
-    val p = Paletas[c] ?: Paletas.getValue(CorDestaque.AZUL)
-    return Color(if (escuro) p.second else p.third)
-}
-/** No Preto puro os cartões somem; clarear mais para aparecerem. */
-private fun escalaCartao(f: FundoEscuro, tablet: Boolean) = if (f == FundoEscuro.PRETO && tablet) 1.6f else 1f
+private val EsquemaEscuro = darkColorScheme(
+    primary = Color(0xFF8BD6B2), onPrimary = Color(0xFF003826), primaryContainer = Color(0xFF005139), onPrimaryContainer = Color(0xFFA6F2CD),
+    secondary = Color(0xFFB3CCBF), onSecondary = Color(0xFF1F352B), secondaryContainer = Color(0xFF354B41), onSecondaryContainer = Color(0xFFCEE9DA),
+    tertiary = Color(0xFFA6CCDF), onTertiary = Color(0xFF083544), tertiaryContainer = Color(0xFF254B5B), onTertiaryContainer = Color(0xFFC2E8FC),
+    error = Color(0xFFFFB4AB), onError = Color(0xFF690005), errorContainer = Color(0xFF93000A), onErrorContainer = Color(0xFFFFDAD6),
+)
 
-private fun misturar(a: Color, b: Color, f: Float) = Color(ColorUtils.blendARGB(a.toArgb(), b.toArgb(), f))
+private val BaseClara = EsquemaClaro.copy(
+    background = Color(0xFFF1F3F4), onBackground = Color(0xFF1B1C1E),
+    surface = Color(0xFFF1F3F4), onSurface = Color(0xFF1B1C1E),
+    surfaceVariant = Color(0xFFE1E3E6), onSurfaceVariant = Color(0xFF44474A),
+    outline = Color(0xFF75777B), outlineVariant = Color(0xFFC5C7CA),
+    surfaceDim = Color(0xFFD9DADD), surfaceBright = Color(0xFFF8F9FA),
+    surfaceContainerLowest = Color(0xFFFFFFFF), surfaceContainerLow = Color(0xFFF7F8F9),
+    surfaceContainer = Color(0xFFECEDEF), surfaceContainerHigh = Color(0xFFE6E7EA),
+    surfaceContainerHighest = Color(0xFFE0E2E4),
+)
 
-/** Cor que a opção Automática usa agora, para o círculo de escolha mostrar a cor real. */
-fun amostraAutomatica(c: Context, escuro: Boolean): Color =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        if (escuro) destaqueVivo(c.getColor(android.R.color.system_accent1_300)) else dynamicLightColorScheme(c).primaryContainer
-    } else {
-        Color(0xFF888888)
-    }
+/** Fundo e cartões de cada variação do escuro (os mesmos do Ciclo Treino e do Lê Pra Mim). */
+private class Fundo(
+    val fundo: Long, val baixissimo: Long, val baixo: Long, val medio: Long, val alto: Long, val altissimo: Long,
+    val brilho: Long, val variante: Long, val texto: Long, val textoVariante: Long,
+)
 
-private fun esquema(cor: CorDestaque, escuro: Boolean, fundoEscuro: FundoEscuro, tablet: Boolean): ColorScheme {
-    val d = amostra(cor, escuro)
-    if (!escuro) {
-        // O destaque escolhido aparece cheio, com texto branco.
-        val recipiente = d
-        val noRecipiente = Color.White
-        return lightColorScheme(
-            primary = d, onPrimary = Color.White,
-            primaryContainer = recipiente, onPrimaryContainer = noRecipiente,
-            secondary = d, secondaryContainer = recipiente, onSecondaryContainer = noRecipiente,
-        )
-    }
-    val fundo = Color(fundoEscuro.cor)
-    // Cartões: o fundo clareado em 4%, 7%, 11%, 15% e 20%.
-    fun claro(f: Float) = misturar(fundo, Color.White, f * escalaCartao(fundoEscuro, tablet))
-    val recipiente = d
-    val noRecipiente = Color.White
-    val texto = Color((Paletas[cor] ?: Paletas.getValue(CorDestaque.AZUL)).first)
-    // Texto e ícones usam o tom claro; botões e seleções usam o tom forte com texto branco.
-    return darkColorScheme(
-        primary = texto, onPrimary = Color(0xFF101418),
-        primaryContainer = recipiente, onPrimaryContainer = noRecipiente,
-        secondary = d, secondaryContainer = recipiente, onSecondaryContainer = noRecipiente,
-        background = fundo, surface = fundo,
-        surfaceContainerLowest = fundo,
-        surfaceContainerLow = claro(0.04f), surfaceContainer = claro(0.07f),
-        surfaceContainerHigh = claro(0.11f), surfaceContainerHighest = claro(0.15f),
-        surfaceVariant = claro(0.20f),
+/** Fundo bem escuro com cartões calculados a partir dele (vinho, grafite, verde e roxo profundos). */
+private fun derivado(bg: Long): Fundo {
+    val c = Color(bg)
+    fun m(alvo: Color, x: Float) = lerp(c, alvo, x).toArgb().toLong() and 0xFFFFFFFFL
+    return Fundo(
+        bg, m(Color.Black, 0.3f), m(Color.White, 0.04f), m(Color.White, 0.07f), m(Color.White, 0.11f),
+        m(Color.White, 0.15f), m(Color.White, 0.2f), m(Color.White, 0.15f), 0xFFF2F4F8, 0xFFC5CAD6,
     )
 }
 
+private fun fundoDe(f: FundoEscuro) = when (f) {
+    FundoEscuro.VINHO -> derivado(0xFF1A1113)
+    FundoEscuro.PRETO -> Fundo(0xFF000000, 0xFF000000, 0xFF141516, 0xFF18191B, 0xFF212225, 0xFF2B2C30, 0xFF333438, 0xFF2B2C30, 0xFFE3E3E5, 0xFFC4C6CA)
+    FundoEscuro.GRAFITE -> derivado(0xFF121416)
+    FundoEscuro.PETROLEO -> Fundo(0xFF22272B, 0xFF1C2125, 0xFF273238, 0xFF2C383E, 0xFF354249, 0xFF3F4D54, 0xFF465560, 0xFF3F4D54, 0xFFECF1F3, 0xFFB9C5CA)
+    FundoEscuro.MARINHO -> Fundo(0xFF171A26, 0xFF12141D, 0xFF252A39, 0xFF1F2330, 0xFF2E3447, 0xFF3A4155, 0xFF444C62, 0xFF3A4155, 0xFFF2F4F8, 0xFFC5CAD6)
+    FundoEscuro.VERDE -> derivado(0xFF0B1512)
+    FundoEscuro.ROXO -> derivado(0xFF14101D)
+}
+
+/** Tons de uma cor no tema atual: botão, texto no botão, suave e texto no suave. A Automática vem do papel de parede. */
+private class Tons(val botao: Color, val noBotao: Color, val suave: Color, val noSuave: Color)
+
+private fun tonsDe(c: CorDestaque, escuro: Boolean, contexto: Context): Tons {
+    if (c == CorDestaque.AUTOMATICA && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        fun t(id: Int) = Color(contexto.getColor(id))
+        return if (escuro) Tons(t(android.R.color.system_accent1_200), t(android.R.color.system_accent1_900), t(android.R.color.system_accent1_800), t(android.R.color.system_accent1_100))
+        else Tons(t(android.R.color.system_accent1_600), Color.White, t(android.R.color.system_accent1_100), t(android.R.color.system_accent1_900))
+    }
+    val m = if (escuro) c.escuro else c.claro
+    return Tons(Color(m.botao), Color(m.noBotao), Color(m.suave), Color(m.noSuave))
+}
+
+private fun escuroDe(f: FundoEscuro, t: Tons): ColorScheme {
+    val d = fundoDe(f)
+    val fundo = Color(d.fundo)
+    return EsquemaEscuro.copy(
+        background = fundo, surface = fundo, surfaceDim = fundo,
+        surfaceContainerLowest = Color(d.baixissimo), surfaceContainerLow = Color(d.baixo),
+        surfaceContainer = Color(d.medio), surfaceContainerHigh = Color(d.alto),
+        surfaceContainerHighest = Color(d.altissimo), surfaceBright = Color(d.brilho),
+        surfaceVariant = Color(d.variante), outlineVariant = Color(d.variante),
+        onBackground = Color(d.texto), onSurface = Color(d.texto), onSurfaceVariant = Color(d.textoVariante),
+        outline = Color(0xFF8E9195),
+    ).comTons(t)
+}
+
+/** Botão no `primary` (com o texto próprio), suave no `primaryContainer`; seleções usam o botão. */
+private fun ColorScheme.comTons(t: Tons) = copy(
+    primary = t.botao, onPrimary = t.noBotao,
+    primaryContainer = t.suave, onPrimaryContainer = t.noSuave,
+    secondary = t.botao, onSecondary = t.noBotao,
+    secondaryContainer = t.botao, onSecondaryContainer = t.noBotao,
+    tertiary = t.botao, onTertiary = t.noBotao,
+    tertiaryContainer = t.suave, onTertiaryContainer = t.noSuave,
+    inversePrimary = t.botao,
+)
+
+private fun claroDe(t: Tons) = BaseClara.comTons(t)
+
+/** Cor da bolinha na escolha do destaque: o tom do botão no modo atual (Automática: a do papel de parede). */
+fun amostraDe(cor: CorDestaque, escuro: Boolean, contexto: Context): Color = tonsDe(cor, escuro, contexto).botao
+
 private val Formas = Shapes(
+    extraSmall = RoundedCornerShape(4.dp),
     small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(24.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(28.dp),
 )
 
 /** Espaçamentos em múltiplos de 4 dp. */
@@ -126,14 +166,6 @@ fun corCategoria(indice: Int): Pair<Color, Color> {
     return (if (escuro) CoresEscuro else CoresClaro)[indice % QTD_CORES]
 }
 
-/** Mesma cor do papel de parede, mas mais viva e de brilho médio, para o texto de destaque aparecer no escuro. */
-private fun destaqueVivo(cor: Int): Color {
-    val hsl = FloatArray(3)
-    ColorUtils.colorToHSL(cor, hsl)
-    hsl[1] = maxOf(hsl[1], 0.85f)
-    hsl[2] = 0.72f
-    return Color(ColorUtils.HSLToColor(hsl))
-}
 
 @Composable
 fun TemaOrganizador(
@@ -147,27 +179,8 @@ fun TemaOrganizador(
         ModoTema.CLARO -> false
         ModoTema.ESCURO -> true
     }
-    val tablet = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
-    val esquema = if (cor == CorDestaque.AUTOMATICA && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        val c = LocalContext.current
-        // No escuro, o destaque do sistema é muito claro; usa um tom mais médio da mesma cor do papel de parede.
-        if (escuro) {
-            val vivo = destaqueVivo(c.getColor(android.R.color.system_accent1_300))
-            val fundoCor = Color(fundo.cor)
-            fun claro(f: Float) = misturar(fundoCor, Color.White, f * escalaCartao(fundo, tablet))
-            // Na Automática só o destaque vem do sistema; o fundo é o escolhido.
-            dynamicDarkColorScheme(c).copy(
-                primary = vivo, primaryContainer = vivo, onPrimaryContainer = Color(0xFF101418),
-                background = fundoCor, surface = fundoCor, surfaceContainerLowest = fundoCor,
-                surfaceContainerLow = claro(0.04f), surfaceContainer = claro(0.07f),
-                surfaceContainerHigh = claro(0.11f), surfaceContainerHighest = claro(0.15f),
-                surfaceVariant = claro(0.20f),
-            )
-        }
-        else dynamicLightColorScheme(c)
-    } else {
-        esquema(cor, escuro, fundo, tablet)
-    }
+    val tons = tonsDe(cor, escuro, LocalContext.current)
+    val esquema = if (escuro) escuroDe(fundo, tons) else claroDe(tons)
     val view = LocalView.current
     if (!view.isInEditMode) SideEffect {
         (view.context as? Activity)?.window?.let { janela ->
@@ -180,9 +193,9 @@ fun TemaOrganizador(
     MaterialTheme(colorScheme = esquema, shapes = Formas, content = content)
 }
 
-/** Botão cheio: usa o tom forte do destaque, com texto branco. */
+/** Botão cheio: tom do botão com o texto próprio. */
 @Composable
 fun corBotao() = androidx.compose.material3.ButtonDefaults.buttonColors(
-    containerColor = MaterialTheme.colorScheme.primaryContainer,
-    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    containerColor = MaterialTheme.colorScheme.primary,
+    contentColor = MaterialTheme.colorScheme.onPrimary,
 )

@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,6 +20,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.DeleteSweep
@@ -58,7 +60,7 @@ import java.io.File
 private enum class Escolha { ORIGEM, DESTINO }
 
 @Composable
-fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel) {
+fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, abrirConfig: () -> Unit = {}) {
     var escolha by rememberSaveable { mutableStateOf<Escolha?>(null) }
     var removerPasta by remember { mutableStateOf<String?>(null) }
     val transparente = ListItemDefaults.colors(containerColor = Color.Transparent)
@@ -76,12 +78,19 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel) {
         contentPadding = PaddingValues(Espaco.gg),
         verticalArrangement = Arrangement.spacedBy(Espaco.m),
     ) {
-        item { Text("Pastas", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(vertical = Espaco.m)) }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Pastas", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f).padding(vertical = Espaco.m))
+                androidx.compose.material3.IconButton(onClick = abrirConfig) {
+                        Icon(androidx.compose.material.icons.Icons.Outlined.Settings, contentDescription = "Configurações")
+                    }
+            }
+        }
         if (!permissao) item { CartaoPermissao() }
 
         item { Titulo("Origem") }
         item {
-            Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp)) {
+            Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
                 c.origens.forEachIndexed { i, p ->
                     if (i > 0) HorizontalDivider()
                     val linha: @Composable () -> Unit = {
@@ -129,7 +138,7 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel) {
 
         item { Titulo("Destino") }
         item {
-            Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp)) {
+            Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
                 ListItem(
                     modifier = Modifier.clickable(enabled = permissao) { escolha = Escolha.DESTINO },
                     leadingContent = { Icon(Icons.Outlined.FolderOpen, contentDescription = null) },
@@ -147,7 +156,7 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel) {
 
         item { Titulo("Opções") }
         item {
-            Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp)) {
+            Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
                 ListItem(
                     modifier = Modifier.clickable { vm.definirIncluirSubpastas(!c.incluirSubpastas) },
                     leadingContent = { Icon(Icons.Outlined.AccountTree, contentDescription = null) },
@@ -191,7 +200,7 @@ private fun Titulo(texto: String) {
     Text(
         texto,
         style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
+        color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(start = Espaco.p, top = Espaco.m),
     )
 }

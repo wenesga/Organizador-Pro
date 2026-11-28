@@ -155,9 +155,9 @@ fun App(vm: OrganizadorViewModel = viewModel()) {
         ) { pagina ->
             when (Aba.entries[pagina]) {
                 Aba.INICIO -> TelaInicio(c, resultado, permissao, organizando, vm) { configAberta = true }
-                Aba.CATEGORIAS -> TelaCategorias(c, espaco, vm)
-                Aba.PASTAS -> TelaPastas(c, permissao, vm)
-                Aba.ARQUIVOS -> TelaArquivos(c, aba == Aba.ARQUIVOS, vm, { deslizeLivre = !it }, { ocultarNav = it })
+                Aba.CATEGORIAS -> TelaCategorias(c, espaco, vm) { configAberta = true }
+                Aba.PASTAS -> TelaPastas(c, permissao, vm) { configAberta = true }
+                Aba.ARQUIVOS -> TelaArquivos(c, aba == Aba.ARQUIVOS, vm, { deslizeLivre = !it }, { ocultarNav = it }, { configAberta = true })
             }
         }
     }

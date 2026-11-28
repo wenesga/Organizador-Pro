@@ -132,7 +132,7 @@ fun TelaInicio(
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+            Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
                 ListItem(
                     leadingContent = { Icon(Icons.Outlined.Schedule, contentDescription = null) },
                     headlineContent = { Text("Automático") },
@@ -168,7 +168,7 @@ private fun CartaoResumo(
 ) {
     val contexto = LocalContext.current
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp),
     ) {
         Column(

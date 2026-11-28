@@ -71,7 +71,7 @@ Uma aba para voltar e conferir o que já foi organizado: **origem → pasta de c
 
 ## 💾 Backup
 
-**Exportar** e **Importar** as configurações (pastas, categorias e opções) num arquivo.
+**Backup** e **Restaurar** das configurações (pastas, categorias e opções) num arquivo.
 
 ## 📥 Instalar
 
