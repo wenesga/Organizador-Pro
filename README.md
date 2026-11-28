@@ -48,10 +48,12 @@ Uma aba para voltar e conferir o que já foi organizado: **origem → pasta de c
 | Ação | Como |
 |------|------|
 | 👀 **Ver** | Miniaturas ou lista com ícone do tipo. APK mostra o ícone do próprio app. |
-| 📂 **Abrir** | Toque no arquivo. APK abre o instalador do Android. |
-| ☑️ **Selecionar** | Segure um arquivo e marque os outros. |
-| ✏️ **Renomear** | Com um arquivo marcado, toque no lápis. |
-| 🗑️ **Excluir** | Marque um ou vários e toque na lixeira. |
+| 📂 **Abrir** | Toque no arquivo. APK abre o instalador do Android. **Abrir com** mostra a lista de apps. |
+| ☑️ **Selecionar** | Segure um arquivo, ou segure e arraste o dedo sobre as miniaturas para marcar várias. |
+| 📤 **Compartilhar, copiar e mover** | Barra de ações embaixo, para um ou vários arquivos. |
+| ✏️ **Renomear e informações** | No menu **Mais**, com um arquivo marcado. |
+| 🗑️ **Excluir** | Marque um ou vários e toque em **Excluir**. |
+| 🎵 **Ouvir música** | Toque numa música: ela toca no próprio app, com capa, barra de progresso e play. |
 
 ## 📏 Como ele separa
 

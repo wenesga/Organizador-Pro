@@ -101,10 +101,12 @@ fun CaixaDialogo(
                         conteudo()
                         Row(Modifier.fillMaxWidth().padding(top = Espaco.gg), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Espaco.g)) {
                             if (mostrarCancelar) Pilula(textoCancelar, MaterialTheme.colorScheme.onSurface, true, Modifier.weight(1f)) { fechar() }
+                            // Ação normal: botão preenchido na cor de destaque. Destrutiva: cinza com texto vermelho.
                             Pilula(
                                 textoAcao,
-                                if (destrutivo) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                if (destrutivo) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onPrimary,
                                 acaoHabilitada, Modifier.weight(1f),
+                                preenchida = !destrutivo && acaoHabilitada,
                             ) { aoConfirmar() }
                         }
                     }
@@ -115,10 +117,10 @@ fun CaixaDialogo(
 }
 
 @Composable
-private fun Pilula(texto: String, cor: Color, habilitado: Boolean, modifier: Modifier, aoTocar: () -> Unit) {
+private fun Pilula(texto: String, cor: Color, habilitado: Boolean, modifier: Modifier, preenchida: Boolean = false, aoTocar: () -> Unit) {
     Box(
         modifier.height(52.dp)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(26.dp))
+            .background(if (preenchida) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(26.dp))
             .then(if (habilitado) Modifier.clickable { aoTocar() } else Modifier),
         contentAlignment = Alignment.Center,
     ) {

@@ -94,12 +94,15 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel) {
                     }
                     // Deslizar para a esquerda mostra a lixeira e pede confirmação; a linha volta ao lugar.
                     if (c.origens.size > 1) {
-                        val estado = androidx.compose.material3.rememberSwipeToDismissBoxState(
-                            confirmValueChange = { v ->
-                                if (v == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart) removerPasta = p
-                                false
-                            },
-                        )
+                        val estado = androidx.compose.material3.rememberSwipeToDismissBoxState()
+                        // A confirmação só abre quando a pessoa SOLTA a linha já deslizada (o valor só muda ao soltar).
+                        // Se ela voltar o dedo antes de soltar, nada abre. Depois a linha volta ao lugar.
+                        androidx.compose.runtime.LaunchedEffect(estado.currentValue) {
+                            if (estado.currentValue == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart) {
+                                removerPasta = p
+                                estado.reset()
+                            }
+                        }
                         androidx.compose.material3.SwipeToDismissBox(
                             state = estado,
                             enableDismissFromStartToEnd = false,

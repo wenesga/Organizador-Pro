@@ -1,6 +1,8 @@
 package com.organizadorpro.ui.telas
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -76,7 +78,27 @@ fun TelaArquivos(c: Configuracao, ativa: Boolean, vm: OrganizadorViewModel, bloq
         if (pastaSel != null) pastaSel = null else origemSel = null
     }
 
-    Column(Modifier.fillMaxSize()) {
+    // A tela nova entra deslizando pela direita, com fade (300 ms); ao voltar, ela sai para a direita e a de baixo fica parada.
+    androidx.compose.animation.AnimatedContent(
+        targetState = origemSel to pastaSel,
+        transitionSpec = {
+            fun nivel(p: Pair<String?, String?>) = if (p.second != null) 2 else if (p.first != null) 1 else 0
+            val avancando = nivel(targetState) > nivel(initialState)
+            if (avancando) {
+                (androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(300)) { it } +
+                    androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(300))) togetherWith
+                    androidx.compose.animation.ExitTransition.KeepUntilTransitionsFinished
+            } else {
+                (androidx.compose.animation.EnterTransition.None togetherWith
+                    (androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(300)) { it } +
+                        androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(300)))).apply { targetContentZIndex = -1f }
+            }
+        },
+        label = "nivel",
+    ) { (oSel, pSel) ->
+    val origem = origens.firstOrNull { it.caminho == oSel }
+    val pasta = origem?.pastas?.firstOrNull { it.caminho == pSel }
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val titulo = when {
             pasta != null -> pasta.nome
             origem != null -> origem.titulo
@@ -154,5 +176,6 @@ fun TelaArquivos(c: Configuracao, ativa: Boolean, vm: OrganizadorViewModel, bloq
                 }
             }
         }
+    }
     }
 }

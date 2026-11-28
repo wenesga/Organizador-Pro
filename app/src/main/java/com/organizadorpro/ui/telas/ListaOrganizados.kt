@@ -160,6 +160,7 @@ fun ListaOrganizados(
     val visual = item.arquivos.isNotEmpty() && item.arquivos.count { temMiniatura(it.nome) } * 2 > item.arquivos.size
 
     val corpo: @Composable (Modifier) -> Unit = { arrastar ->
+        androidx.compose.runtime.DisposableEffect(Unit) { onDispose { com.organizadorpro.ui.ReprodutorInterno.parar() } }
         // Voltar com arquivos marcados só desmarca; sair da página fica para o voltar seguinte.
         BackHandler(enabled = selecionados.isNotEmpty()) { selecionados = emptySet() }
         // Lista longa: altura fixa, para a folha não recalcular o tamanho a cada linha que aparece.
@@ -222,6 +223,7 @@ fun ListaOrganizados(
                 fun tocar(a: ArquivoMovido) {
                     if (selecionados.isNotEmpty()) alternar(a)
                     else if (ehApk(a.nome)) instalarApk(contexto, File(a.pasta, a.nome))
+                    else if (ehAudio(a.nome)) com.organizadorpro.ui.ReprodutorInterno.tocar(a)
                     else abrirArquivo(contexto, a)
                 }
                 LazyVerticalGrid(
@@ -301,7 +303,7 @@ fun ListaOrganizados(
                         ) {
                             ListItem(
                                 modifier = Modifier.combinedClickable(
-                                    onClick = { if (selecionados.isNotEmpty()) alternar(a) else if (ehApk(a.nome)) instalarApk(contexto, File(a.pasta, a.nome)) else abrirArquivo(contexto, a) },
+                                    onClick = { if (selecionados.isNotEmpty()) alternar(a) else if (ehApk(a.nome)) instalarApk(contexto, File(a.pasta, a.nome)) else if (ehAudio(a.nome)) com.organizadorpro.ui.ReprodutorInterno.tocar(a) else abrirArquivo(contexto, a) },
                                     onLongClick = { alternar(a) },
                                 ),
                                 leadingContent = { IconeTipo(a) },
@@ -315,7 +317,7 @@ fun ListaOrganizados(
                                         val f = File(a.pasta, a.nome)
                                         tamanho(f.length()) + " · " + horaOuData(f.lastModified())
                                     }
-                                    Text(detalhe, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                                    Text(detalhe, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f), maxLines = 1)
                                 },
                                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             )
@@ -331,11 +333,13 @@ fun ListaOrganizados(
                     }
                 }
             }
+            com.organizadorpro.ui.MiniPlayer(capa = { x -> capaDoAudio(File(x.pasta, x.nome)) })
             if (selecionados.isNotEmpty()) BarraDeAcoes(
                 unico = escolhidos.size == 1,
                 aoCompartilhar = { compartilhar(contexto, escolhidos) },
                 aoCopiar = { escolhendoDestino = "copiar" },
                 aoMover = { escolhendoDestino = "mover" },
+                aoAbrirCom = { abrirCom(contexto, escolhidos.first()) },
                 aoInformar = { informando = escolhidos.first() },
                 aoRenomear = { renomeando = escolhidos.first() },
                 aoExcluir = { confirmar = true },
@@ -386,7 +390,7 @@ private fun ehAudio(nome: String) = nome.substringAfterLast('.', "").lowercase()
 private val EXT_COMPACTADO = setOf("zip", "rar", "7z", "gz", "bz2", "tar", "xz", "tgz")
 
 private val EXT_LEGENDA = setOf("srt", "sub", "sbv", "smi", "ssa", "ass", "vtt")
-private val EXT_DOCUMENTO = setOf("pdf", "doc", "docx", "odt", "rtf", "txt", "xls", "xlsx", "ods", "csv", "ppt", "pptx", "pps", "ppsx")
+private val EXT_DOCUMENTO = setOf("pdf", "doc", "docx", "odt", "rtf", "txt", "xls", "xlsx", "ods", "csv", "ppt", "pptx", "pps", "ppsx", "epub")
 
 /** Ícone na frente de cada nome da lista: o mesmo que a categoria do tipo usa nos cartões. */
 private fun iconeDoTipo(nome: String): androidx.compose.ui.graphics.vector.ImageVector {
@@ -436,7 +440,7 @@ private fun Miniatura(a: ArquivoMovido) {
 }
 
 /** Capa embutida na música, se tiver. */
-private fun capaDoAudio(f: File): android.graphics.Bitmap? {
+internal fun capaDoAudio(f: File): android.graphics.Bitmap? {
     val r = android.media.MediaMetadataRetriever()
     return try {
         r.setDataSource(f.absolutePath)
@@ -623,11 +627,8 @@ private fun FolhaDeBaixo(fechar: () -> Unit, conteudo: @Composable (Modifier) ->
 /** Pede o nome novo; o cursor já começa no fim do nome, e o campo rola junto com ele em nomes longos. */
 @Composable
 private fun DialogoRenomear(a: ArquivoMovido, usados: Set<String>, fechar: () -> Unit, ok: (String) -> Unit) {
-    var campo by remember {
-        mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(a.nome, androidx.compose.ui.text.TextRange(a.nome.length)))
-    }
-    val foco = remember { androidx.compose.ui.focus.FocusRequester() }
-    val novo = campo.text.trim()
+    var texto by remember { mutableStateOf(a.nome) }
+    val novo = texto.trim()
     val erro = when {
         novo.isEmpty() -> "Digite um nome"
         '/' in novo -> "Sem / no nome"
@@ -637,17 +638,20 @@ private fun DialogoRenomear(a: ArquivoMovido, usados: Set<String>, fechar: () ->
     CaixaDialogo(
         titulo = "Renomear",
         aoFechar = fechar,
-        textoAcao = "Renomear",
-        acaoHabilitada = erro == null && novo != a.nome,
-        aoConfirmar = { ok(novo) },
+        textoAcao = "OK",
+        // O OK fica sempre na cor de destaque (como na Xiaomi); sem mudança ou com erro, ele não renomeia.
+        aoConfirmar = { if (erro == null) { if (novo != a.nome) ok(novo) else fechar() } },
     ) {
-        // O foco é pedido aqui dentro: só agora o campo existe na tela.
-        LaunchedEffect(Unit) { foco.requestFocus() }
-        androidx.compose.material3.OutlinedTextField(
-            value = campo, onValueChange = { campo = it }, singleLine = true,
-            isError = erro != null && novo != a.nome,
-            supportingText = { if (erro != null && novo != a.nome) Text(erro) },
-            modifier = Modifier.fillMaxWidth().focusRequester(foco),
+        com.organizadorpro.ui.TextoDaCaixa("Inserir novo nome")
+        androidx.compose.foundation.layout.Spacer(Modifier.height(Espaco.g))
+        // Campo nativo do Android: o texto acompanha o cursor, inclusive ao arrastar a alça.
+        com.organizadorpro.ui.CampoNativo(
+            texto = a.nome, aoMudar = { texto = it }, comErro = erro != null && novo != a.nome,
+            selecaoFim = a.nome.substringBeforeLast('.', a.nome).length,
+        )
+        if (erro != null && novo != a.nome) Text(
+            erro, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(start = Espaco.g, top = Espaco.p),
         )
     }
 }
@@ -686,6 +690,7 @@ private fun BarraDeAcoes(
     aoCompartilhar: () -> Unit,
     aoCopiar: () -> Unit,
     aoMover: () -> Unit,
+    aoAbrirCom: () -> Unit,
     aoInformar: () -> Unit,
     aoRenomear: () -> Unit,
     aoExcluir: () -> Unit,
@@ -706,6 +711,7 @@ private fun BarraDeAcoes(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 shadowElevation = 6.dp,
             ) {
+                androidx.compose.material3.DropdownMenuItem(text = { Text("Abrir com") }, onClick = { menu = false; aoAbrirCom() })
                 androidx.compose.material3.DropdownMenuItem(text = { Text("Renomear") }, onClick = { menu = false; aoRenomear() })
                 androidx.compose.material3.DropdownMenuItem(text = { Text("Informações") }, onClick = { menu = false; aoInformar() })
             }
@@ -739,4 +745,18 @@ private fun AcaoDaBarra(icone: androidx.compose.ui.graphics.vector.ImageVector, 
 private fun horaOuData(t: Long): String {
     val formato = if (android.text.format.DateUtils.isToday(t)) "HH:mm" else "dd/MM/yyyy"
     return java.text.SimpleDateFormat(formato, java.util.Locale.forLanguageTag("pt-BR")).format(java.util.Date(t))
+}
+
+/** "Abrir com": mostra a lista de apps para escolher, em vez de abrir direto no último usado. */
+private fun abrirCom(contexto: android.content.Context, a: ArquivoMovido) {
+    val f = File(a.pasta, a.nome)
+    if (!f.isFile) {
+        Toast.makeText(contexto, "Arquivo não encontrado", Toast.LENGTH_SHORT).show()
+        return
+    }
+    val uri = FileProvider.getUriForFile(contexto, "${contexto.packageName}.arquivos", f)
+    val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(f.extension.lowercase()) ?: "*/*"
+    val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    runCatching { contexto.startActivity(Intent.createChooser(intent, null)) }
+        .onFailure { Toast.makeText(contexto, "Nenhum app abre este arquivo", Toast.LENGTH_SHORT).show() }
 }
