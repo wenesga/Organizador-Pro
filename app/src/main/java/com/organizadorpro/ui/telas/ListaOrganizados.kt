@@ -1,6 +1,7 @@
 package com.organizadorpro.ui.telas
 
 import android.content.Intent
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.DriveFileMove
@@ -142,6 +143,10 @@ fun ListaOrganizados(
     mover: (List<ArquivoMovido>, String) -> Unit = { _, _ -> },
     fechar: (() -> Unit)?,
     aoMudarSelecao: (Boolean) -> Unit = {},
+    /** Na aba (sem folha): entrega a barra de ações para ficar no lugar da barra de abas. */
+    aoBarraInferior: ((@Composable () -> Unit)?) -> Unit = {},
+    /** Na aba: o cabeçalho (nome, origem, contagem), trocado pela barra de seleção no mesmo quadro. */
+    cabecalhoDaAba: (@Composable () -> Unit)? = null,
 ) {
     val contexto = LocalContext.current
     var selecionados by remember { mutableStateOf(setOf<String>()) }
@@ -156,6 +161,31 @@ fun ListaOrganizados(
         selecionados = if (k in selecionados) selecionados - k else selecionados + k
     }
     val escolhidos = item.arquivos.filter { chave(it) in selecionados }
+
+    // Na aba: a barra de ações sobe para a barra de baixo da tela, no lugar da de abas.
+    if (fechar == null) {
+        val escolhidosAgora by androidx.compose.runtime.rememberUpdatedState(escolhidos)
+        val barraDeAcoes = remember {
+            val f: @Composable () -> Unit = {
+                BarraInferiorDeAcoes(
+                    unico = escolhidosAgora.size == 1,
+                    aoCompartilhar = { compartilhar(contexto, escolhidosAgora) },
+                    aoCopiar = { escolhendoDestino = "copiar" },
+                    aoMover = { escolhendoDestino = "mover" },
+                    aoAbrirCom = { abrirCom(contexto, escolhidosAgora.first()) },
+                    aoInformar = { informando = escolhidosAgora.first() },
+                    aoRenomear = { renomeando = escolhidosAgora.first() },
+                    aoExcluir = { confirmar = true },
+                )
+            }
+            f
+        }
+        val temSelecao = selecionados.isNotEmpty()
+        androidx.compose.runtime.DisposableEffect(temSelecao) {
+            aoBarraInferior(if (temSelecao) barraDeAcoes else null)
+            onDispose { aoBarraInferior(null) }
+        }
+    }
     // Cartão de imagens ou vídeos vira grade de miniaturas; os outros ficam em lista de nomes.
     val visual = item.arquivos.isNotEmpty() && item.arquivos.count { temMiniatura(it.nome) } * 2 > item.arquivos.size
 
@@ -178,12 +208,14 @@ fun ListaOrganizados(
                     }
                 }
                 if (escolhidos.isEmpty()) {
+                    if (fechar == null) cabecalhoDaAba?.invoke()
                     if (fechar != null) Text(
                         item.categoria,
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.padding(horizontal = Espaco.xg),
                     )
-                    Text(
+                    // Na aba, a contagem e o tamanho ficam no cabeçalho (ao lado do nome da origem); só a folha mostra aqui.
+                    if (fechar != null) Text(
                         "${item.quantidade} · ${tamanho(item.bytes)}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -192,7 +224,8 @@ fun ListaOrganizados(
                 } else {
                     // Barra do topo, no lugar do título: voltar (desmarca), contador e selecionar tudo.
                     Row(
-                        Modifier.fillMaxWidth().padding(start = Espaco.m, end = Espaco.g, top = Espaco.m),
+                        (if (fechar == null) Modifier.fillMaxWidth().height(80.dp).padding(start = Espaco.m, end = Espaco.g)
+                        else Modifier.fillMaxWidth().padding(start = Espaco.m, end = Espaco.g, top = Espaco.m)),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(Espaco.m),
                     ) {
@@ -206,7 +239,7 @@ fun ListaOrganizados(
                             Icon(Icons.Outlined.SelectAll, contentDescription = "Selecionar todos")
                         }
                     }
-                    androidx.compose.foundation.layout.Spacer(Modifier.height(Espaco.m))
+                    if (fechar != null) androidx.compose.foundation.layout.Spacer(Modifier.height(Espaco.m))
                 }
             }
             if (visual) {
@@ -336,7 +369,7 @@ fun ListaOrganizados(
                 }
             }
             com.organizadorpro.ui.MiniPlayer(capa = { x -> capaDoAudio(File(x.pasta, x.nome)) })
-            if (selecionados.isNotEmpty()) BarraDeAcoes(
+            if (fechar != null && selecionados.isNotEmpty()) BarraDeAcoes(
                 unico = escolhidos.size == 1,
                 aoCompartilhar = { compartilhar(contexto, escolhidos) },
                 aoCopiar = { escolhendoDestino = "copiar" },
@@ -761,4 +794,25 @@ private fun abrirCom(contexto: android.content.Context, a: ArquivoMovido) {
     val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     runCatching { contexto.startActivity(Intent.createChooser(intent, null)) }
         .onFailure { Toast.makeText(contexto, "Nenhum app abre este arquivo", Toast.LENGTH_SHORT).show() }
+}
+
+/** A barra de ações como barra de baixo da tela: mesma cor e mesma altura (80 dp) da barra de abas, para tomar o lugar dela sem pular. */
+@Composable
+private fun BarraInferiorDeAcoes(
+    unico: Boolean,
+    aoCompartilhar: () -> Unit,
+    aoCopiar: () -> Unit,
+    aoMover: () -> Unit,
+    aoAbrirCom: () -> Unit,
+    aoInformar: () -> Unit,
+    aoRenomear: () -> Unit,
+    aoExcluir: () -> Unit,
+) {
+    androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 3.dp) {
+        Column(Modifier.navigationBarsPadding()) {
+            Box(Modifier.fillMaxWidth().heightIn(min = 80.dp), contentAlignment = Alignment.Center) {
+                BarraDeAcoes(unico, aoCompartilhar, aoCopiar, aoMover, aoAbrirCom, aoInformar, aoRenomear, aoExcluir)
+            }
+        }
+    }
 }

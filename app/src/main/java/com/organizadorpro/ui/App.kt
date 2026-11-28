@@ -93,7 +93,8 @@ fun App(vm: OrganizadorViewModel = viewModel()) {
     var configAberta by rememberSaveable { mutableStateOf(false) }
     // Voltar segue o caminho da pessoa: volta à aba de onde ela veio. Sem caminho, sai do app.
     var trilha by rememberSaveable { mutableStateOf(arrayListOf<Int>()) }
-    var ocultarNav by remember { mutableStateOf(false) }
+    // Barra de ações da seleção: quando existe, ocupa o lugar da barra de abas (uma só por vez, sem pular).
+    var barraInferior by remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
     fun mudar(nova: Aba) {
         if (nova == aba) return
         val i = trilha.lastIndexOf(nova.ordinal)
@@ -123,7 +124,8 @@ fun App(vm: OrganizadorViewModel = viewModel()) {
     } else Scaffold(
         snackbarHost = { SnackbarHost(snack) },
         bottomBar = {
-            if (!ocultarNav) NavigationBar {
+            val barra = barraInferior
+            if (barra != null) barra() else NavigationBar {
                 Aba.entries.forEach { a ->
                     NavigationBarItem(
                         selected = aba == a,
@@ -157,7 +159,7 @@ fun App(vm: OrganizadorViewModel = viewModel()) {
                 Aba.INICIO -> TelaInicio(c, resultado, permissao, organizando, vm) { configAberta = true }
                 Aba.CATEGORIAS -> TelaCategorias(c, espaco, vm) { configAberta = true }
                 Aba.PASTAS -> TelaPastas(c, permissao, vm) { configAberta = true }
-                Aba.ARQUIVOS -> TelaArquivos(c, aba == Aba.ARQUIVOS, vm, { deslizeLivre = !it }, { ocultarNav = it }, { configAberta = true })
+                Aba.ARQUIVOS -> TelaArquivos(c, aba == Aba.ARQUIVOS, vm, { deslizeLivre = !it }, { barraInferior = it }, { configAberta = true })
             }
         }
     }
