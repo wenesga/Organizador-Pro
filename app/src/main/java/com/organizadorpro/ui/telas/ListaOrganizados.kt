@@ -283,7 +283,7 @@ fun ListaOrganizados(
     if (confirmar) AlertDialog(
         onDismissRequest = { confirmar = false },
         title = { Text(if (escolhidos.size == 1) "Excluir 1 arquivo?" else "Excluir ${escolhidos.size} arquivos?") },
-        text = { Text("Eles serão apagados do aparelho e não dá para desfazer.") },
+        text = { Text(if (escolhidos.size == 1) "Ele será apagado do aparelho e não dá para desfazer." else "Eles serão apagados do aparelho e não dá para desfazer.") },
         confirmButton = {
             TextButton(onClick = {
                 excluir(escolhidos)
