@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import com.organizadorpro.data.Configuracao
 import com.organizadorpro.data.Resultado
 import com.organizadorpro.ui.ICONE_OUTROS
+import com.organizadorpro.ui.IconeCategoria
 import com.organizadorpro.ui.OrganizadorViewModel
 import com.organizadorpro.ui.caminhoCurto
 import com.organizadorpro.ui.icone
@@ -111,7 +112,7 @@ fun TelaInicio(
                 shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp),
             ) {
                 Column(Modifier.padding(Espaco.gg)) {
-                    Icon(if (cat == null) ICONE_OUTROS else icone(cat.icone), contentDescription = null, tint = destaque)
+                    if (cat == null) Icon(ICONE_OUTROS, contentDescription = null, tint = destaque) else IconeCategoria(cat.icone, destaque, fundo = fundo)
                     Spacer(Modifier.height(Espaco.m))
                     Text("${i.quantidade}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Medium)
                     Text(

@@ -26,6 +26,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Android
+import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
@@ -70,6 +72,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.organizadorpro.data.ItemResultado
 import com.organizadorpro.ui.caminhoCurto
 import com.organizadorpro.ui.tamanho
@@ -207,8 +210,9 @@ fun ListaOrganizados(item: ItemResultado, excluir: (List<ArquivoMovido>) -> Unit
                                 onClick = { if (selecionados.isNotEmpty()) alternar(a) else abrirArquivo(contexto, a) },
                                 onLongClick = { alternar(a) },
                             ),
-                            leadingContent = if (selecionados.isEmpty()) null else {
-                                { Checkbox(checked = marcado, onCheckedChange = null) }
+                            leadingContent = {
+                                if (selecionados.isEmpty()) IconeTipo(a.nome)
+                                else Checkbox(checked = marcado, onCheckedChange = null)
                             },
                             headlineContent = { Text(a.nome, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             supportingContent = {
@@ -256,6 +260,15 @@ private val EXT_VIDEO = setOf("mp4", "mkv", "avi", "mov", "webm", "3gp", "m4v", 
 private fun ehImagem(nome: String) = nome.substringAfterLast('.', "").lowercase() in EXT_IMAGEM
 private fun ehVideo(nome: String) = nome.substringAfterLast('.', "").lowercase() in EXT_VIDEO
 private fun ehAudio(nome: String) = nome.substringAfterLast('.', "").lowercase() in EXT_AUDIO
+private val EXT_COMPACTADO = setOf("zip", "rar", "7z", "gz", "bz2", "tar", "xz", "tgz")
+
+/** Ícone na frente de cada nome da lista: pilha de arquivo para compactados, robô para apps, folha para o resto. */
+private fun iconeDoTipo(nome: String) = when (nome.substringAfterLast('.', "").lowercase()) {
+    in EXT_COMPACTADO -> Icons.Outlined.FolderZip
+    "apk", "apks", "xapk" -> Icons.Outlined.Android
+    else -> Icons.Outlined.InsertDriveFile
+}
+
 private fun ehPdf(nome: String) = nome.substringAfterLast('.', "").lowercase() == "pdf"
 private fun temMiniatura(nome: String) = ehImagem(nome) || ehVideo(nome) || ehAudio(nome) || ehPdf(nome)
 
@@ -334,4 +347,14 @@ private fun abrirArquivo(contexto: android.content.Context, a: ArquivoMovido) {
     val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     runCatching { contexto.startActivity(intent) }
         .onFailure { Toast.makeText(contexto, "Nenhum app abre este arquivo", Toast.LENGTH_SHORT).show() }
+}
+
+/** Ícone da lista: anel com o "µ" para torrent; para os outros tipos, o ícone cinza do Material. */
+@Composable
+private fun IconeTipo(nome: String) {
+    if (nome.substringAfterLast('.', "").lowercase() == "torrent") {
+        com.organizadorpro.ui.IconeCategoria("torrent", MaterialTheme.colorScheme.onSurfaceVariant)
+    } else {
+        Icon(iconeDoTipo(nome), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }

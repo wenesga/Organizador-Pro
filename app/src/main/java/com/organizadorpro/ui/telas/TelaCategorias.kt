@@ -60,6 +60,7 @@ import com.organizadorpro.data.Categoria
 import com.organizadorpro.data.Configuracao
 import com.organizadorpro.data.NOME_OUTROS
 import com.organizadorpro.ui.ICONES
+import com.organizadorpro.ui.IconeCategoria
 import com.organizadorpro.ui.OrganizadorViewModel
 import com.organizadorpro.ui.icone
 import com.organizadorpro.ui.tamanho
@@ -103,7 +104,7 @@ fun TelaCategorias(c: Configuracao, espaco: Map<String, Long>, vm: OrganizadorVi
                     shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp),
                 ) {
                     Column(Modifier.fillMaxWidth().padding(Espaco.gg)) {
-                        Icon(icone(k.icone), contentDescription = null, tint = destaque)
+                        IconeCategoria(k.icone, destaque, fundo = fundo)
                         Spacer(Modifier.height(Espaco.m))
                         Text(
                             k.nome, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium,
@@ -216,7 +217,7 @@ private fun EditarCategoria(
                             .then(if (marcado) Modifier.border(2.dp, destaque, CircleShape) else Modifier)
                             .clickable { ic = chave },
                         contentAlignment = Alignment.Center,
-                    ) { Icon(v, contentDescription = chave, tint = if (marcado) destaque else MaterialTheme.colorScheme.onSurfaceVariant) }
+                    ) { IconeCategoria(chave, if (marcado) destaque else MaterialTheme.colorScheme.onSurfaceVariant, fundo = if (marcado) fundo else MaterialTheme.colorScheme.surfaceContainerHigh) }
                 }
             }
             Spacer(Modifier.height(Espaco.gg))
