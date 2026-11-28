@@ -22,7 +22,6 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.DeleteSweep
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -43,6 +42,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.organizadorpro.data.Configuracao
+import com.organizadorpro.ui.CaixaDialogo
+import com.organizadorpro.ui.TextoDaCaixa
 import com.organizadorpro.data.PASTA_DOWNLOAD
 import com.organizadorpro.ui.OrganizadorViewModel
 import com.organizadorpro.ui.caminhoCurto
@@ -57,13 +58,13 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel) {
     var removerPasta by remember { mutableStateOf<String?>(null) }
     val transparente = ListItemDefaults.colors(containerColor = Color.Transparent)
     removerPasta?.let { p ->
-        AlertDialog(
-            onDismissRequest = { removerPasta = null },
-            title = { Text("Remover pasta?") },
-            text = { Text("${File(p).name} deixa de ser organizada. Os arquivos dela não são apagados.") },
-            confirmButton = { TextButton(onClick = { vm.removerOrigem(p); removerPasta = null }) { Text("Remover") } },
-            dismissButton = { TextButton(onClick = { removerPasta = null }) { Text("Cancelar") } },
-        )
+        CaixaDialogo(
+            titulo = "Remover?",
+            aoFechar = { removerPasta = null },
+            textoAcao = "Remover",
+            destrutivo = true,
+            aoConfirmar = { vm.removerOrigem(p); removerPasta = null },
+        ) { TextoDaCaixa("Remover a pasta ${File(p).name}?") }
     }
 
     LazyColumn(
@@ -81,7 +82,7 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel) {
                     ListItem(
                         leadingContent = { Icon(if (p == PASTA_DOWNLOAD) Icons.Outlined.Download else Icons.Outlined.Folder, contentDescription = null) },
                         headlineContent = { Text(File(p).name) },
-                        supportingContent = { Text(caminhoCurto(p)) },
+                        supportingContent = if (caminhoCurto(p) == File(p).name) null else { { Text(caminhoCurto(p)) } },
                         trailingContent = {
                             if (c.origens.size > 1) IconButton(onClick = { removerPasta = p }) {
                                 Icon(Icons.Outlined.Close, contentDescription = "Remover")
@@ -107,9 +108,7 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel) {
                     modifier = Modifier.clickable(enabled = permissao) { escolha = Escolha.DESTINO },
                     leadingContent = { Icon(Icons.Outlined.FolderOpen, contentDescription = null) },
                     headlineContent = { Text(if (c.destino.isBlank()) "Mesma pasta" else File(c.destino).name) },
-                    supportingContent = {
-                        Text(if (c.destino.isBlank()) "As subpastas ficam dentro da origem" else caminhoCurto(c.destino))
-                    },
+                    supportingContent = if (c.destino.isBlank()) null else { { Text(caminhoCurto(c.destino)) } },
                     trailingContent = {
                         if (c.destino.isNotBlank()) IconButton(onClick = { vm.definirDestino("") }) {
                             Icon(Icons.Outlined.Close, contentDescription = "Usar a mesma pasta")
@@ -127,7 +126,6 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel) {
                     modifier = Modifier.clickable { vm.definirIncluirSubpastas(!c.incluirSubpastas) },
                     leadingContent = { Icon(Icons.Outlined.AccountTree, contentDescription = null) },
                     headlineContent = { Text("Incluir subpastas") },
-                    supportingContent = { Text("Instagram, Telegram e outras") },
                     trailingContent = { Switch(checked = c.incluirSubpastas, onCheckedChange = vm::definirIncluirSubpastas) },
                     colors = transparente,
                 )
@@ -181,10 +179,13 @@ private fun SeletorPasta(titulo: String, fechar: () -> Unit, escolher: (String) 
         File(atual).listFiles()?.filter { it.isDirectory && !it.name.startsWith(".") }
             ?.sortedBy { it.name.lowercase() }.orEmpty()
     }
-    AlertDialog(
-        onDismissRequest = fechar,
-        title = { Text(titulo) },
-        text = {
+    CaixaDialogo(
+        titulo = titulo,
+        aoFechar = fechar,
+        textoAcao = "Escolher",
+        aoConfirmar = { escolher(atual) },
+    ) {
+        run {
             Column {
                 ListItem(
                     leadingContent = {
@@ -211,8 +212,6 @@ private fun SeletorPasta(titulo: String, fechar: () -> Unit, escolher: (String) 
                 }
                 Spacer(Modifier.height(Espaco.p))
             }
-        },
-        confirmButton = { TextButton(onClick = { escolher(atual) }) { Text("Escolher") } },
-        dismissButton = { TextButton(onClick = fechar) { Text("Cancelar") } },
-    )
+        }
+    }
 }

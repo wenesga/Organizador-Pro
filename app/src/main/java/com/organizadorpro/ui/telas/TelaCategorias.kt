@@ -194,14 +194,14 @@ private fun EditarCategoria(
             OutlinedTextField(
                 value = nome, onValueChange = { nome = it }, label = { Text("Nome") }, singleLine = true,
                 isError = tentou && erroNome != null,
-                supportingText = { Text(if (tentou && erroNome != null) erroNome else "Também é o nome da pasta") },
+                supportingText = if (tentou && erroNome != null) { { Text(erroNome) } } else null,
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
                 value = ext, onValueChange = { ext = it }, label = { Text("Extensões") },
                 placeholder = { Text("pdf, docx, txt") },
                 isError = tentou && erroExt != null,
-                supportingText = { Text(if (tentou && erroExt != null) erroExt else "Separadas por vírgula") },
+                supportingText = if (tentou && erroExt != null) { { Text(erroExt) } } else null,
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(Espaco.m))

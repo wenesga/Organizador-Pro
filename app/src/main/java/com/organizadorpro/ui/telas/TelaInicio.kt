@@ -60,6 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.organizadorpro.data.Configuracao
 import com.organizadorpro.data.Resultado
+import com.organizadorpro.ui.CaixaDialogo
 import com.organizadorpro.ui.ICONE_OUTROS
 import com.organizadorpro.ui.IconeCategoria
 import com.organizadorpro.ui.OrganizadorViewModel
@@ -276,10 +277,10 @@ fun CartaoPermissao() {
 @Composable
 private fun DialogoHora(hora: Int, minuto: Int, fechar: () -> Unit, ok: (Int, Int) -> Unit) {
     val estado = rememberTimePickerState(hora, minuto, is24Hour = true)
-    TimePickerDialog(
-        onDismissRequest = fechar,
-        confirmButton = { TextButton(onClick = { ok(estado.hour, estado.minute) }) { Text("OK") } },
-        dismissButton = { TextButton(onClick = fechar) { Text("Cancelar") } },
-        title = { Text("Horário") },
+    CaixaDialogo(
+        titulo = "Horário",
+        aoFechar = fechar,
+        textoAcao = "OK",
+        aoConfirmar = { ok(estado.hour, estado.minute) },
     ) { TimePicker(estado) }
 }

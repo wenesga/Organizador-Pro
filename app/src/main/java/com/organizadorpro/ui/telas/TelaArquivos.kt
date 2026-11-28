@@ -123,7 +123,7 @@ fun TelaArquivos(c: Configuracao, ativa: Boolean, vm: OrganizadorViewModel) {
             else -> LazyColumn(contentPadding = PaddingValues(Espaco.gg), verticalArrangement = Arrangement.spacedBy(Espaco.m)) {
                 if (origens.isEmpty()) item {
                     Text(
-                        "Ainda não há arquivos organizados. Toque em Organizar no Início.",
+                        "Nada organizado ainda",
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else item {

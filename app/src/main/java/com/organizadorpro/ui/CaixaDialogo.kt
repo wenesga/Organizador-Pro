@@ -1,0 +1,139 @@
+package com.organizadorpro.ui
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.organizadorpro.ui.theme.Espaco
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * Caixa de diálogo do app: um cartão que sobe de baixo, com título e texto centralizados e dois botões
+ * em pílula lado a lado (Cancelar e a ação). Substitui o AlertDialog do Material em todas as telas.
+ *
+ * [destrutivo] pinta a ação de vermelho. A ação roda na hora; só o fechar por Cancelar, toque fora ou voltar
+ * tem animação de saída.
+ */
+@Composable
+fun CaixaDialogo(
+    titulo: String,
+    aoFechar: () -> Unit,
+    textoAcao: String,
+    aoConfirmar: () -> Unit,
+    acaoHabilitada: Boolean = true,
+    destrutivo: Boolean = false,
+    textoCancelar: String = "Cancelar",
+    conteudo: @Composable ColumnScope.() -> Unit,
+) {
+    val escopo = rememberCoroutineScope()
+    var visivel by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { visivel = true }
+    fun fechar() {
+        visivel = false
+        escopo.launch { delay(220); aoFechar() }
+    }
+    val veu by animateFloatAsState(if (visivel) 0.5f else 0f, tween(260), label = "veu")
+
+    Dialog(
+        onDismissRequest = { fechar() },
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            Box(
+                Modifier.fillMaxSize().background(Color.Black.copy(alpha = veu))
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { fechar() },
+            )
+            AnimatedVisibility(
+                visible = visivel,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                enter = slideInVertically(tween(320, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(200)),
+                exit = slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(180)),
+            ) {
+                Surface(
+                    Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = Espaco.g, vertical = Espaco.g)
+                        .shadow(6.dp, RoundedCornerShape(28.dp)),
+                    shape = RoundedCornerShape(28.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                ) {
+                    Column(Modifier.padding(Espaco.gg), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            titulo, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(top = Espaco.m, bottom = Espaco.g),
+                        )
+                        conteudo()
+                        Row(Modifier.fillMaxWidth().padding(top = Espaco.gg), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Espaco.g)) {
+                            Pilula(textoCancelar, MaterialTheme.colorScheme.onSurface, true, Modifier.weight(1f)) { fechar() }
+                            Pilula(
+                                textoAcao,
+                                if (destrutivo) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                acaoHabilitada, Modifier.weight(1f),
+                            ) { aoConfirmar() }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Pilula(texto: String, cor: Color, habilitado: Boolean, modifier: Modifier, aoTocar: () -> Unit) {
+    Box(
+        modifier.height(52.dp)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(26.dp))
+            .then(if (habilitado) Modifier.clickable { aoTocar() } else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            texto, style = MaterialTheme.typography.titleMedium,
+            color = if (habilitado) cor else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+            maxLines = 1,
+        )
+    }
+}
+
+/** Texto de apoio padrão das caixas: centralizado e em cor suave. */
+@Composable
+fun TextoDaCaixa(texto: String) {
+    Text(
+        texto, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
+        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth(),
+    )
+}

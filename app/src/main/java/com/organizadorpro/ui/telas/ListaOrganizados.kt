@@ -1,6 +1,8 @@
 package com.organizadorpro.ui.telas
 
 import android.content.Intent
+import com.organizadorpro.ui.CaixaDialogo
+import com.organizadorpro.ui.TextoDaCaixa
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.shadow
 import androidx.compose.material.icons.outlined.PlayArrow
@@ -280,19 +282,19 @@ fun ListaOrganizados(
             renomeando = null
         }
     }
-    if (confirmar) AlertDialog(
-        onDismissRequest = { confirmar = false },
-        title = { Text(if (escolhidos.size == 1) "Excluir 1 arquivo?" else "Excluir ${escolhidos.size} arquivos?") },
-        text = { Text(if (escolhidos.size == 1) "Ele será apagado do aparelho e não dá para desfazer." else "Eles serão apagados do aparelho e não dá para desfazer.") },
-        confirmButton = {
-            TextButton(onClick = {
-                excluir(escolhidos)
-                selecionados = emptySet()
-                confirmar = false
-            }) { Text("Excluir") }
+    if (confirmar) CaixaDialogo(
+        titulo = "Excluir?",
+        aoFechar = { confirmar = false },
+        textoAcao = "Excluir",
+        destrutivo = true,
+        aoConfirmar = {
+            excluir(escolhidos)
+            selecionados = emptySet()
+            confirmar = false
         },
-        dismissButton = { TextButton(onClick = { confirmar = false }) { Text("Cancelar") } },
-    )
+    ) {
+        TextoDaCaixa(if (escolhidos.size == 1) "Excluir este arquivo?" else "Excluir ${escolhidos.size} arquivos?")
+    }
 }
 
 private val EXT_IMAGEM = setOf("jpg", "jpeg", "png", "gif", "webp", "bmp", "heic", "heif", "avif")
@@ -430,7 +432,7 @@ private fun lerApk(c: android.content.Context, caminho: String): InfoApk? = runC
 /** Entrega o APK ao instalador do sistema, que mostra a própria tela de instalar ou cancelar. */
 private fun instalarApk(c: android.content.Context, f: File) {
     if (!c.packageManager.canRequestPackageInstalls()) {
-        Toast.makeText(c, "Permita instalar apps pelo Organizador e toque de novo", Toast.LENGTH_LONG).show()
+        Toast.makeText(c, "Permita instalar apps", Toast.LENGTH_LONG).show()
         c.startActivity(
             Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:${c.packageName}")),
         )
@@ -528,23 +530,24 @@ private fun DialogoRenomear(a: ArquivoMovido, usados: Set<String>, fechar: () ->
     val novo = campo.text.trim()
     val erro = when {
         novo.isEmpty() -> "Digite um nome"
-        '/' in novo -> "O nome não pode ter /"
-        novo in usados || (novo != a.nome && File(a.pasta, novo).exists()) -> "Já existe um arquivo com esse nome"
+        '/' in novo -> "Sem / no nome"
+        novo in usados || (novo != a.nome && File(a.pasta, novo).exists()) -> "Nome já existe"
         else -> null
     }
-    LaunchedEffect(Unit) { foco.requestFocus() }
-    AlertDialog(
-        onDismissRequest = fechar,
-        title = { Text("Renomear") },
-        text = {
-            androidx.compose.material3.OutlinedTextField(
-                value = campo, onValueChange = { campo = it }, singleLine = true,
-                isError = erro != null && novo != a.nome,
-                supportingText = { if (erro != null && novo != a.nome) Text(erro) },
-                modifier = Modifier.fillMaxWidth().focusRequester(foco),
-            )
-        },
-        confirmButton = { TextButton(onClick = { ok(novo) }, enabled = erro == null && novo != a.nome) { Text("Renomear") } },
-        dismissButton = { TextButton(onClick = fechar) { Text("Cancelar") } },
-    )
+    CaixaDialogo(
+        titulo = "Renomear",
+        aoFechar = fechar,
+        textoAcao = "Renomear",
+        acaoHabilitada = erro == null && novo != a.nome,
+        aoConfirmar = { ok(novo) },
+    ) {
+        // O foco é pedido aqui dentro: só agora o campo existe na tela.
+        LaunchedEffect(Unit) { foco.requestFocus() }
+        androidx.compose.material3.OutlinedTextField(
+            value = campo, onValueChange = { campo = it }, singleLine = true,
+            isError = erro != null && novo != a.nome,
+            supportingText = { if (erro != null && novo != a.nome) Text(erro) },
+            modifier = Modifier.fillMaxWidth().focusRequester(foco),
+        )
+    }
 }
