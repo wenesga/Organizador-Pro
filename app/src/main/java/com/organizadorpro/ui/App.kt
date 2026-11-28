@@ -5,6 +5,9 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -98,7 +101,16 @@ fun App(vm: OrganizadorViewModel = viewModel()) {
     }
     AnimatedContent(
         targetState = configAberta,
-        transitionSpec = { fadeIn(tween(220, delayMillis = 90)) togetherWith fadeOut(tween(90)) },
+        transitionSpec = {
+            // Configurações entra deslizando pela direita; ao voltar, ela sai para a direita e o Início reaparece por baixo.
+            if (targetState) {
+                (slideInHorizontally(tween(320, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(200))) togetherWith
+                    (slideOutHorizontally(tween(320, easing = FastOutSlowInEasing)) { -it / 5 } + fadeOut(tween(260)))
+            } else {
+                (slideInHorizontally(tween(320, easing = FastOutSlowInEasing)) { -it / 5 } + fadeIn(tween(260))) togetherWith
+                    (slideOutHorizontally(tween(320, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(200)))
+            }.using(androidx.compose.animation.SizeTransform(clip = false))
+        },
         label = "config",
     ) { aberta ->
     if (aberta) {

@@ -89,6 +89,16 @@ class Organizador(private val contexto: Context) {
 
     fun temDesfazer(): Boolean = registro.isFile
 
+    /** Arquivo renomeado na lista: o registro de desfazer passa a apontar para o nome novo. */
+    fun renomearNoRegistro(antigo: String, novo: String) {
+        val a = runCatching { JSONArray(registro.readText()) }.getOrNull() ?: return
+        for (i in 0 until a.length()) {
+            val par = a.getJSONArray(i)
+            if (par.getString(0) == antigo) par.put(0, novo)
+        }
+        registro.writeText(a.toString())
+    }
+
     /** Devolve os arquivos da última organização para onde estavam. Retorna quantos voltaram. */
     fun desfazer(config: Configuracao): Int {
         val a = runCatching { JSONArray(registro.readText()) }.getOrNull() ?: return 0

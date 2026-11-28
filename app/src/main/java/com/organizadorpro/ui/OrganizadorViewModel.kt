@@ -123,6 +123,29 @@ class OrganizadorViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Renomeia um arquivo da lista do resultado, no disco e no registro. */
+    fun renomearArquivo(categoria: String, antigo: com.organizadorpro.data.ArquivoMovido, novoNome: String) {
+        viewModelScope.launch {
+            val r = repo.resultado.first() ?: return@launch
+            val de = File(antigo.pasta, antigo.nome)
+            val para = File(antigo.pasta, novoNome)
+            val ok = withContext(Dispatchers.IO) {
+                if (para.exists() || !de.renameTo(para)) false else {
+                    Organizador(getApplication()).renomearNoRegistro(de.absolutePath, para.absolutePath)
+                    android.media.MediaScannerConnection.scanFile(getApplication(), arrayOf(de.absolutePath, para.absolutePath), null, null)
+                    true
+                }
+            }
+            if (!ok) { _avisos.send(Aviso("Não foi possível renomear")); return@launch }
+            val itens = r.itens.map {
+                if (it.categoria != categoria) it
+                else it.copy(arquivos = it.arquivos.map { a -> if (a == antigo) a.copy(nome = novoNome) else a })
+            }
+            repo.salvarResultado(r.copy(itens = itens))
+            _avisos.send(Aviso("Arquivo renomeado"))
+        }
+    }
+
     fun medirEspaco() {
         viewModelScope.launch {
             val c = repo.config()

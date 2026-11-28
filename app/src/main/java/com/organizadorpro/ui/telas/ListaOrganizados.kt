@@ -1,6 +1,31 @@
 package com.organizadorpro.ui.telas
 
 import android.content.Intent
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import kotlin.math.roundToInt
+import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.foundation.Image
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +55,7 @@ import androidx.compose.material.icons.outlined.Android
 import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
@@ -85,12 +111,18 @@ import kotlinx.coroutines.launch
  * Folha por baixo, mas com o arrasto da própria folha desligado: era ele que brigava com a rolagem
  * da lista e fazia tudo tremer. Para fechar, arraste o topo (alça e título) para baixo, toque fora ou use o voltar.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ListaOrganizados(item: ItemResultado, excluir: (List<ArquivoMovido>) -> Unit, fechar: () -> Unit) {
+fun ListaOrganizados(
+    item: ItemResultado,
+    excluir: (List<ArquivoMovido>) -> Unit,
+    renomear: (ArquivoMovido, String) -> Unit,
+    fechar: () -> Unit,
+) {
     val contexto = LocalContext.current
     var selecionados by remember { mutableStateOf(setOf<String>()) }
     var confirmar by remember { mutableStateOf(false) }
+    var renomeando by remember { mutableStateOf<ArquivoMovido?>(null) }
     fun chave(a: ArquivoMovido) = a.pasta + "/" + a.nome
     fun alternar(a: ArquivoMovido) {
         val k = chave(a)
@@ -100,30 +132,12 @@ fun ListaOrganizados(item: ItemResultado, excluir: (List<ArquivoMovido>) -> Unit
     // Cartão de imagens ou vídeos vira grade de miniaturas; os outros ficam em lista de nomes.
     val visual = item.arquivos.isNotEmpty() && item.arquivos.count { temMiniatura(it.nome) } * 2 > item.arquivos.size
 
-    val estado = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val escopo = rememberCoroutineScope()
-    val limite = with(LocalDensity.current) { 72.dp.toPx() }
-
-    ModalBottomSheet(
-        onDismissRequest = fechar,
-        sheetState = estado,
-        sheetGesturesEnabled = false,
-        dragHandle = null,
-    ) {
+    FolhaDeBaixo(fechar) { arrastar ->
         // Lista longa: altura fixa, para a folha não recalcular o tamanho a cada linha que aparece.
         val altura = if (item.arquivos.size > 6) Modifier.fillMaxHeight(0.9f) else Modifier
         Column(Modifier.fillMaxWidth().then(altura).navigationBarsPadding()) {
             Column(
-                Modifier.fillMaxWidth().pointerInput(Unit) {
-                    var total = 0f
-                    detectVerticalDragGestures(
-                        onDragStart = { total = 0f },
-                        onVerticalDrag = { _, dy -> total += dy },
-                        onDragEnd = {
-                            if (total > limite) escopo.launch { estado.hide() }.invokeOnCompletion { fechar() }
-                        },
-                    )
-                },
+                Modifier.fillMaxWidth().then(arrastar),
             ) {
                 Box(Modifier.fillMaxWidth().padding(top = Espaco.g, bottom = Espaco.m), contentAlignment = Alignment.Center) {
                     Box(
@@ -147,11 +161,14 @@ fun ListaOrganizados(item: ItemResultado, excluir: (List<ArquivoMovido>) -> Unit
                     Row(Modifier.fillMaxWidth().padding(horizontal = Espaco.m), verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { selecionados = emptySet() }) { Icon(Icons.Outlined.Close, contentDescription = "Cancelar seleção") }
                         Text(
-                            "${escolhidos.size} selecionados",
+                            if (escolhidos.size == 1) "1 selecionado" else "${escolhidos.size} selecionados",
                             style = MaterialTheme.typography.titleSmall,
                             modifier = Modifier.weight(1f),
                         )
                         TextButton(onClick = { selecionados = item.arquivos.map { chave(it) }.toSet() }) { Text("Todos") }
+                        if (escolhidos.size == 1) IconButton(onClick = { renomeando = escolhidos.first() }) {
+                            Icon(Icons.Outlined.Edit, contentDescription = "Renomear")
+                        }
                         IconButton(onClick = { confirmar = true }) { Icon(Icons.Outlined.Delete, contentDescription = "Excluir") }
                     }
                 }
@@ -170,7 +187,7 @@ fun ListaOrganizados(item: ItemResultado, excluir: (List<ArquivoMovido>) -> Unit
                             Modifier.aspectRatio(1f).clip(RoundedCornerShape(10.dp))
                                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                 .combinedClickable(
-                                    onClick = { if (selecionados.isNotEmpty()) alternar(a) else abrirArquivo(contexto, a) },
+                                    onClick = { if (selecionados.isNotEmpty()) alternar(a) else if (ehApk(a.nome)) instalarApk(contexto, File(a.pasta, a.nome)) else abrirArquivo(contexto, a) },
                                     onLongClick = { alternar(a) },
                                 ),
                         ) {
@@ -185,7 +202,7 @@ fun ListaOrganizados(item: ItemResultado, excluir: (List<ArquivoMovido>) -> Unit
                                 Icons.Outlined.PlayCircle, contentDescription = null, tint = Color.White,
                                 modifier = Modifier.align(Alignment.Center).size(32.dp),
                             )
-                            if (marcado) Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)))
+                            if (marcado) Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)))
                             if (selecionados.isNotEmpty()) Checkbox(
                                 checked = marcado, onCheckedChange = null,
                                 modifier = Modifier.align(Alignment.TopStart).padding(Espaco.p),
@@ -207,12 +224,12 @@ fun ListaOrganizados(item: ItemResultado, excluir: (List<ArquivoMovido>) -> Unit
                         val marcado = chave(a) in selecionados
                         ListItem(
                             modifier = Modifier.combinedClickable(
-                                onClick = { if (selecionados.isNotEmpty()) alternar(a) else abrirArquivo(contexto, a) },
+                                onClick = { if (selecionados.isNotEmpty()) alternar(a) else if (ehApk(a.nome)) instalarApk(contexto, File(a.pasta, a.nome)) else abrirArquivo(contexto, a) },
                                 onLongClick = { alternar(a) },
                             ),
-                            leadingContent = {
-                                if (selecionados.isEmpty()) IconeTipo(a.nome)
-                                else Checkbox(checked = marcado, onCheckedChange = null)
+                            leadingContent = { IconeTipo(a) },
+                            trailingContent = if (selecionados.isEmpty()) null else {
+                                { Checkbox(checked = marcado, onCheckedChange = null) }
                             },
                             headlineContent = { Text(a.nome, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             supportingContent = {
@@ -222,7 +239,7 @@ fun ListaOrganizados(item: ItemResultado, excluir: (List<ArquivoMovido>) -> Unit
                                 )
                             },
                             colors = ListItemDefaults.colors(
-                                containerColor = if (marcado) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                                containerColor = if (marcado) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent,
                             ),
                         )
                     }
@@ -236,6 +253,13 @@ fun ListaOrganizados(item: ItemResultado, excluir: (List<ArquivoMovido>) -> Unit
                     }
                 }
             }
+        }
+    }
+    renomeando?.let { a ->
+        DialogoRenomear(a, item.arquivos.map { it.nome }.toSet() - a.nome, { renomeando = null }) { novo ->
+            renomear(a, novo)
+            selecionados = emptySet()
+            renomeando = null
         }
     }
     if (confirmar) AlertDialog(
@@ -349,12 +373,160 @@ private fun abrirArquivo(contexto: android.content.Context, a: ArquivoMovido) {
         .onFailure { Toast.makeText(contexto, "Nenhum app abre este arquivo", Toast.LENGTH_SHORT).show() }
 }
 
-/** Ícone da lista: anel com o "µ" para torrent; para os outros tipos, o ícone cinza do Material. */
+/** Ícone da lista: o do próprio app para APK, anel com o "µ" para torrent e o ícone cinza do Material para o resto. */
 @Composable
-private fun IconeTipo(nome: String) {
-    if (nome.substringAfterLast('.', "").lowercase() == "torrent") {
+private fun IconeTipo(a: ArquivoMovido) {
+    val nome = a.nome
+    if (ehApk(nome)) {
+        val contexto = LocalContext.current
+        val caminho = a.pasta + "/" + a.nome
+        val info by produceState<InfoApk?>(null, caminho) { value = withContext(Dispatchers.IO) { lerApk(contexto, caminho) } }
+        val ic = info?.icone
+        if (ic != null) Image(ic, contentDescription = null, modifier = Modifier.size(40.dp))
+        else Icon(Icons.Outlined.Android, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    } else if (nome.substringAfterLast('.', "").lowercase() == "torrent") {
         com.organizadorpro.ui.IconeCategoria("torrent", MaterialTheme.colorScheme.onSurfaceVariant)
     } else {
         Icon(iconeDoTipo(nome), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+private fun ehApk(nome: String) = nome.substringAfterLast('.', "").lowercase() == "apk"
+
+private class InfoApk(val nome: String, val versao: String, val icone: androidx.compose.ui.graphics.ImageBitmap?)
+
+/** Nome, versão e ícone de dentro do APK. */
+private fun lerApk(c: android.content.Context, caminho: String): InfoApk? = runCatching {
+    val pm = c.packageManager
+    val pi = pm.getPackageArchiveInfo(caminho, 0) ?: return null
+    val ai = pi.applicationInfo ?: return null
+    ai.sourceDir = caminho
+    ai.publicSourceDir = caminho
+    InfoApk(
+        ai.loadLabel(pm).toString(),
+        pi.versionName.orEmpty(),
+        runCatching { ai.loadIcon(pm).toBitmap(120, 120).asImageBitmap() }.getOrNull(),
+    )
+}.getOrNull()
+
+/** Entrega o APK ao instalador do sistema, que mostra a própria tela de instalar ou cancelar. */
+private fun instalarApk(c: android.content.Context, f: File) {
+    if (!c.packageManager.canRequestPackageInstalls()) {
+        Toast.makeText(c, "Permita instalar apps pelo Organizador e toque de novo", Toast.LENGTH_LONG).show()
+        c.startActivity(
+            Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:${c.packageName}")),
+        )
+        return
+    }
+    val uri = FileProvider.getUriForFile(c, "${c.packageName}.arquivos", f)
+    val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    runCatching { c.startActivity(intent) }
+        .onFailure { Toast.makeText(c, "Não foi possível instalar", Toast.LENGTH_SHORT).show() }
+}
+
+/**
+ * Folha de baixo própria: sobe devagar e desce arrastando, tanto pelo topo quanto pela própria lista quando ela está no começo.
+ * O ModalBottomSheet do Material não deixava ajustar a velocidade e brigava com a rolagem.
+ */
+@Composable
+private fun FolhaDeBaixo(fechar: () -> Unit, conteudo: @Composable (Modifier) -> Unit) {
+    val escopo = rememberCoroutineScope()
+    val alturaTela = with(LocalDensity.current) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
+    var y by remember { mutableFloatStateOf(alturaTela) }
+    var altura by remember { mutableFloatStateOf(alturaTela) }
+
+    fun levarPara(alvo: Float, ms: Int, depois: () -> Unit = {}) {
+        escopo.launch {
+            animate(y, alvo, animationSpec = tween(ms, easing = FastOutSlowInEasing)) { v, _ -> y = v }
+            depois()
+        }
+    }
+    fun fecharAnimado() = levarPara(altura, 300) { fechar() }
+    fun soltar(velocidade: Float) {
+        if (y > altura * 0.3f || velocidade > 1500f) fecharAnimado() else levarPara(0f, 250)
+    }
+    LaunchedEffect(Unit) { animate(alturaTela, 0f, animationSpec = tween(480, easing = FastOutSlowInEasing)) { v, _ -> y = v } }
+
+    val conexao = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y < 0f && y > 0f) {
+                    val novo = (y + available.y).coerceAtLeast(0f)
+                    val usado = novo - y
+                    y = novo
+                    return Offset(0f, usado)
+                }
+                return Offset.Zero
+            }
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (available.y > 0f && source == NestedScrollSource.UserInput) {
+                    y += available.y
+                    return Offset(0f, available.y)
+                }
+                return Offset.Zero
+            }
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (y > 0f) { soltar(available.y); return available }
+                return Velocity.Zero
+            }
+        }
+    }
+    val arrastarTopo = Modifier.draggable(
+        state = rememberDraggableState { dy -> y = (y + dy).coerceAtLeast(0f) },
+        orientation = Orientation.Vertical,
+        onDragStopped = { v -> soltar(v) },
+    )
+
+    Dialog(
+        onDismissRequest = { fecharAnimado() },
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            Box(
+                Modifier.fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.32f * (1f - (y / altura).coerceIn(0f, 1f))))
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { fecharAnimado() },
+            )
+            Surface(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .onSizeChanged { altura = it.height.toFloat().coerceAtLeast(1f) }
+                    .offset { IntOffset(0, y.roundToInt()) }
+                    .nestedScroll(conexao),
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+            ) { Column { conteudo(arrastarTopo) } }
+        }
+    }
+}
+
+/** Pede o nome novo; o cursor já começa no fim do nome, e o campo rola junto com ele em nomes longos. */
+@Composable
+private fun DialogoRenomear(a: ArquivoMovido, usados: Set<String>, fechar: () -> Unit, ok: (String) -> Unit) {
+    var campo by remember {
+        mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(a.nome, androidx.compose.ui.text.TextRange(a.nome.length)))
+    }
+    val foco = remember { androidx.compose.ui.focus.FocusRequester() }
+    val novo = campo.text.trim()
+    val erro = when {
+        novo.isEmpty() -> "Digite um nome"
+        '/' in novo -> "O nome não pode ter /"
+        novo in usados || (novo != a.nome && File(a.pasta, novo).exists()) -> "Já existe um arquivo com esse nome"
+        else -> null
+    }
+    LaunchedEffect(Unit) { foco.requestFocus() }
+    AlertDialog(
+        onDismissRequest = fechar,
+        title = { Text("Renomear") },
+        text = {
+            androidx.compose.material3.OutlinedTextField(
+                value = campo, onValueChange = { campo = it }, singleLine = true,
+                isError = erro != null && novo != a.nome,
+                supportingText = { if (erro != null && novo != a.nome) Text(erro) },
+                modifier = Modifier.fillMaxWidth().focusRequester(foco),
+            )
+        },
+        confirmButton = { TextButton(onClick = { ok(novo) }, enabled = erro == null && novo != a.nome) { Text("Renomear") } },
+        dismissButton = { TextButton(onClick = fechar) { Text("Cancelar") } },
+    )
 }
