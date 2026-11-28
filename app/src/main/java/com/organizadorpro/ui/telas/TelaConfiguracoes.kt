@@ -91,7 +91,7 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
         ) {
             Text("Tema", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = Espaco.p))
-            Card(shape = MaterialTheme.shapes.large) {
+            Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp)) {
                 Column(Modifier.fillMaxWidth().padding(Espaco.gg)) {
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                         ModoTema.entries.forEachIndexed { i, m ->
@@ -152,7 +152,7 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
             val importar = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
                 u?.let(vm::importar)
             }
-            Card(shape = MaterialTheme.shapes.large) {
+            Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp)) {
                 Row(Modifier.fillMaxWidth().padding(Espaco.gg), horizontalArrangement = Arrangement.spacedBy(Espaco.g)) {
                     OutlinedButton(onClick = { exportar.launch("organizador-pro.json") }, modifier = Modifier.weight(1f)) {
                         Text("Exportar", maxLines = 1)

@@ -108,7 +108,7 @@ fun TelaInicio(
             Card(
                 onClick = { if (i.arquivos.isNotEmpty()) aberta = i.categoria },
                 colors = CardDefaults.cardColors(containerColor = fundo),
-                shape = MaterialTheme.shapes.large,
+                shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp),
             ) {
                 Column(Modifier.padding(Espaco.gg)) {
                     Icon(if (cat == null) ICONE_OUTROS else icone(cat.icone), contentDescription = null, tint = destaque)
@@ -130,7 +130,7 @@ fun TelaInicio(
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+            Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                 ListItem(
                     leadingContent = { Icon(Icons.Outlined.Schedule, contentDescription = null) },
                     headlineContent = { Text("Automático") },
@@ -167,7 +167,7 @@ private fun CartaoResumo(
     val contexto = LocalContext.current
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp),
     ) {
         Column(
             Modifier.fillMaxWidth().padding(Espaco.xg),
@@ -251,7 +251,7 @@ fun CartaoPermissao() {
     val contexto = LocalContext.current
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp),
     ) {
         Row(Modifier.padding(Espaco.gg), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)

@@ -65,7 +65,7 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel) {
 
         item { Titulo("Origem") }
         item {
-            Card(shape = MaterialTheme.shapes.large) {
+            Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp)) {
                 c.origens.forEachIndexed { i, p ->
                     if (i > 0) HorizontalDivider()
                     ListItem(
@@ -92,7 +92,7 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel) {
 
         item { Titulo("Destino") }
         item {
-            Card(shape = MaterialTheme.shapes.large) {
+            Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp)) {
                 ListItem(
                     modifier = Modifier.clickable(enabled = permissao) { escolha = Escolha.DESTINO },
                     leadingContent = { Icon(Icons.Outlined.FolderOpen, contentDescription = null) },
@@ -112,7 +112,7 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel) {
 
         item { Titulo("Opções") }
         item {
-            Card(shape = MaterialTheme.shapes.large) {
+            Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp)) {
                 ListItem(
                     modifier = Modifier.clickable { vm.definirIncluirSubpastas(!c.incluirSubpastas) },
                     leadingContent = { Icon(Icons.Outlined.AccountTree, contentDescription = null) },

@@ -54,6 +54,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import com.organizadorpro.data.Categoria
 import com.organizadorpro.data.Configuracao
@@ -99,7 +100,7 @@ fun TelaCategorias(c: Configuracao, espaco: Map<String, Long>, vm: OrganizadorVi
                 Card(
                     onClick = { editando = k },
                     colors = CardDefaults.cardColors(containerColor = fundo),
-                    shape = MaterialTheme.shapes.large,
+                    shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp),
                 ) {
                     Column(Modifier.fillMaxWidth().padding(Espaco.gg)) {
                         Icon(icone(k.icone), contentDescription = null, tint = destaque)
@@ -143,14 +144,14 @@ private fun resumoExtensoes(ext: List<String>): String =
 @Composable
 private fun BarraEspaco(c: Configuracao, espaco: Map<String, Long>) {
     val total = espaco.values.sum()
-    Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+    Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.fillMaxWidth().padding(Espaco.gg)) {
             Text("Espaço organizado", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(Espaco.m))
             Row(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
                 if (total > 0) espaco.filterValues { it > 0 }.forEach { (nome, b) ->
                     val cor = corCategoria(c.categorias.firstOrNull { it.nome == nome }?.cor ?: COR_OUTROS).second
-                    Box(Modifier.weight(b.toFloat()).fillMaxSize().background(cor))
+                    Box(Modifier.weight(b.toFloat()).fillMaxSize().background(if (MaterialTheme.colorScheme.background.luminance() > 0.5f) cor.copy(alpha = 0.55f) else cor))
                 }
             }
             Spacer(Modifier.height(Espaco.m))
