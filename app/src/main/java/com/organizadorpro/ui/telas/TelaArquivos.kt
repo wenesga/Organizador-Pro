@@ -110,13 +110,13 @@ fun TelaArquivos(c: Configuracao, ativa: Boolean, vm: OrganizadorViewModel, bloq
             // Dentro da pasta o cabeçalho tem altura fixa (80 dp), a mesma da barra de seleção: a grade não pula ao marcar.
             Row(
                 (if (pasta != null) Modifier.fillMaxWidth().height(80.dp).padding(horizontal = Espaco.m)
-                else Modifier.fillMaxWidth().padding(horizontal = Espaco.m, vertical = Espaco.m)),
+                else Modifier.fillMaxWidth().padding(horizontal = Espaco.gg, vertical = Espaco.gg)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (origem != null) IconButton(onClick = { if (pasta != null) pastaSel = null else origemSel = null }) {
                     Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Voltar")
                 }
-                Column(Modifier.weight(1f).padding(start = if (origem != null) 0.dp else Espaco.m)) {
+                Column(Modifier.weight(1f).padding(vertical = if (pasta == null) Espaco.m else 0.dp)) {
                     Text(titulo, style = MaterialTheme.typography.headlineMedium)
                     if (pasta != null && origem != null) {
                         Text(

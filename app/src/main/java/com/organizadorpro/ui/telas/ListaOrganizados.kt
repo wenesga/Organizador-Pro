@@ -10,6 +10,7 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.activity.compose.BackHandler
 import com.organizadorpro.ui.CaixaDialogo
@@ -249,9 +250,12 @@ fun ListaOrganizados(
                 fun indiceEm(pos: Offset): Int? = gradeEstado.layoutInfo.visibleItemsInfo.firstOrNull {
                     pos.x >= it.offset.x && pos.x < it.offset.x + it.size.width && pos.y >= it.offset.y && pos.y < it.offset.y + it.size.height
                 }?.index
-                fun aplicar(a: ArquivoMovido) {
-                    val k = chave(a)
-                    selecionados = if (marcando) selecionados + k else selecionados - k
+                // Faixa: do item onde o dedo começou até o atual; se o dedo volta, o que sobrou deixa de ser marcado.
+                var ancora by remember { mutableStateOf(0) }
+                var base by remember { mutableStateOf(setOf<String>()) }
+                fun aplicarFaixa(i: Int) {
+                    val chaves = (minOf(ancora, i)..maxOf(ancora, i)).mapNotNull { item.arquivos.getOrNull(it) }.map { chave(it) }
+                    selecionados = if (marcando) base + chaves else base - chaves.toSet()
                 }
                 fun tocar(a: ArquivoMovido) {
                     if (selecionados.isNotEmpty()) alternar(a)
@@ -271,12 +275,12 @@ fun ListaOrganizados(
                         detectDragGesturesAfterLongPress(
                             onDragStart = { pos ->
                                 indiceEm(pos)?.let { i ->
-                                    item.arquivos.getOrNull(i)?.let { a -> marcando = chave(a) !in selecionados; aplicar(a) }
+                                    item.arquivos.getOrNull(i)?.let { a -> marcando = chave(a) !in selecionados; ancora = i; base = selecionados; aplicarFaixa(i) }
                                 }
                             },
                             onDrag = { change, _ ->
                                 change.consume()
-                                indiceEm(change.position)?.let { i -> item.arquivos.getOrNull(i)?.let { aplicar(it) } }
+                                indiceEm(change.position)?.let { i -> aplicarFaixa(i) }
                                 if (change.position.y < 120f) escopoGrade.launch { gradeEstado.scrollBy(-40f) }
                                 else if (change.position.y > size.height - 120f) escopoGrade.launch { gradeEstado.scrollBy(40f) }
                             },
@@ -323,8 +327,46 @@ fun ListaOrganizados(
                     }
                 }
             } else {
+                val listaEstado = rememberLazyListState()
+                val escopoLista = rememberCoroutineScope()
+                var marcandoLista by remember { mutableStateOf(true) }
+                fun indiceLinha(pos: Offset): Int? = listaEstado.layoutInfo.visibleItemsInfo.firstOrNull {
+                    pos.y >= it.offset && pos.y < it.offset + it.size
+                }?.index
+                var ancoraLista by remember { mutableStateOf(0) }
+                var baseLista by remember { mutableStateOf(setOf<String>()) }
+                fun aplicarFaixaLista(i: Int) {
+                    val chaves = (minOf(ancoraLista, i)..maxOf(ancoraLista, i)).mapNotNull { item.arquivos.getOrNull(it) }.map { chave(it) }
+                    selecionados = if (marcandoLista) baseLista + chaves else baseLista - chaves.toSet()
+                }
+                fun tocarLinha(a: ArquivoMovido) {
+                    if (selecionados.isNotEmpty()) alternar(a)
+                    else if (ehApk(a.nome)) instalarApk(contexto, File(a.pasta, a.nome))
+                    else if (ehAudio(a.nome)) com.organizadorpro.ui.ReprodutorInterno.tocar(a)
+                    else abrirArquivo(contexto, a)
+                }
                 LazyColumn(
-                    modifier = Modifier.weight(1f, fill = fechar == null),
+                    state = listaEstado,
+                    modifier = Modifier.weight(1f, fill = fechar == null)
+                        .pointerInput(item.arquivos) {
+                            detectTapGestures(onTap = { pos -> indiceLinha(pos)?.let { i -> item.arquivos.getOrNull(i)?.let { tocarLinha(it) } } })
+                        }
+                        .pointerInput(item.arquivos) {
+                            // Segurar e arrastar marca (ou desmarca) as linhas por onde o dedo passa.
+                            detectDragGesturesAfterLongPress(
+                                onDragStart = { pos ->
+                                    indiceLinha(pos)?.let { i ->
+                                        item.arquivos.getOrNull(i)?.let { a -> marcandoLista = chave(a) !in selecionados; ancoraLista = i; baseLista = selecionados; aplicarFaixaLista(i) }
+                                    }
+                                },
+                                onDrag = { change, _ ->
+                                    change.consume()
+                                    indiceLinha(change.position)?.let { i -> aplicarFaixaLista(i) }
+                                    if (change.position.y < 120f) escopoLista.launch { listaEstado.scrollBy(-40f) }
+                                    else if (change.position.y > size.height - 120f) escopoLista.launch { listaEstado.scrollBy(40f) }
+                                },
+                            )
+                        },
                     contentPadding = PaddingValues(horizontal = Espaco.m, vertical = Espaco.p),
                     // Espaço entre as linhas: marcadas lado a lado não ficam coladas.
                     verticalArrangement = Arrangement.spacedBy(Espaco.m),
@@ -337,10 +379,6 @@ fun ListaOrganizados(
                                 .background(if (marcado) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent),
                         ) {
                             ListItem(
-                                modifier = Modifier.combinedClickable(
-                                    onClick = { if (selecionados.isNotEmpty()) alternar(a) else if (ehApk(a.nome)) instalarApk(contexto, File(a.pasta, a.nome)) else if (ehAudio(a.nome)) com.organizadorpro.ui.ReprodutorInterno.tocar(a) else abrirArquivo(contexto, a) },
-                                    onLongClick = { alternar(a) },
-                                ),
                                 leadingContent = { IconeTipo(a) },
                                 trailingContent = if (selecionados.isEmpty()) null else {
                                     { Checkbox(checked = marcado, onCheckedChange = null) }
@@ -387,6 +425,7 @@ fun ListaOrganizados(
         SeletorPasta(
             titulo = if (modo == "copiar") "Copiar para" else "Mover para",
             fechar = { escolhendoDestino = null },
+            criar = true,
         ) { destino ->
             if (modo == "copiar") copiar(escolhidos, destino) else mover(escolhidos, destino)
             selecionados = emptySet()
@@ -696,25 +735,55 @@ private fun DialogoRenomear(a: ArquivoMovido, usados: Set<String>, fechar: () ->
 private fun DialogoInformacoes(a: ArquivoMovido, fechar: () -> Unit) {
     val f = File(a.pasta, a.nome)
     val data = java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.forLanguageTag("pt-BR")).format(java.util.Date(f.lastModified()))
+    // Duração e resolução, só de vídeo, áudio e imagem.
+    val midia = remember(a) {
+        var duracao: String? = null
+        var resolucao: String? = null
+        runCatching {
+            if (ehVideo(a.nome) || ehAudio(a.nome)) {
+                val r = android.media.MediaMetadataRetriever()
+                r.setDataSource(f.absolutePath)
+                r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()?.let { ms ->
+                    val s = ms / 1000
+                    duracao = if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s % 3600 / 60, s % 60) else "%02d:%02d".format(s / 60, s % 60)
+                }
+                if (ehVideo(a.nome)) {
+                    val l = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
+                    val h = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
+                    if (l != null && h != null) resolucao = "$l x $h"
+                }
+                r.release()
+            } else if (ehImagem(a.nome)) {
+                val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                android.graphics.BitmapFactory.decodeFile(f.absolutePath, o)
+                if (o.outWidth > 0) resolucao = "${o.outWidth} x ${o.outHeight}"
+            }
+        }
+        duracao to resolucao
+    }
     CaixaDialogo(
-        titulo = "Informações",
+        titulo = "Propriedades",
         aoFechar = fechar,
-        textoAcao = "Fechar",
+        textoAcao = "OK",
         aoConfirmar = fechar,
         mostrarCancelar = false,
     ) {
         LinhaInfo("Nome", a.nome)
+        LinhaInfo("Caminho", a.pasta)
         LinhaInfo("Tamanho", tamanho(f.length()))
-        LinhaInfo("Data", data)
-        LinhaInfo("Pasta", caminhoCurto(a.pasta))
+        LinhaInfo("Formato", f.extension.lowercase().ifEmpty { "-" })
+        midia.first?.let { LinhaInfo("Duração", it) }
+        midia.second?.let { LinhaInfo("Resolução", it) }
+        LinhaInfo("Modificação", data)
     }
 }
 
+/** Rótulo à esquerda e valor à direita, em duas colunas alinhadas. */
 @Composable
 private fun LinhaInfo(rotulo: String, valor: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = Espaco.m), horizontalArrangement = Arrangement.spacedBy(Espaco.g)) {
-        Text(rotulo, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(valor, style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f))
+        Text(rotulo, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(0.38f))
+        Text(valor, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(0.62f))
     }
 }
 
@@ -731,7 +800,6 @@ private fun BarraDeAcoes(
     aoExcluir: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
-    androidx.compose.material3.HorizontalDivider()
     Row(Modifier.fillMaxWidth().padding(vertical = Espaco.p)) {
         AcaoDaBarra(Icons.Outlined.Share, "Compart.", aoCompartilhar, Modifier.weight(1f))
         AcaoDaBarra(Icons.Outlined.ContentCopy, "Copiar", aoCopiar, Modifier.weight(1f))

@@ -90,7 +90,7 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
             Modifier.fillMaxSize().padding(margens).verticalScroll(rememberScrollState()).padding(Espaco.gg),
             verticalArrangement = Arrangement.spacedBy(Espaco.m),
         ) {
-            Text("Tema", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
+            Text("Tema", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(start = Espaco.p))
             Card(
                 shape = MaterialTheme.shapes.large,
@@ -142,8 +142,8 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
                     }
                 }
             }
-            Text("Backup", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = Espaco.p))
+            Text("Backup", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(start = Espaco.p, top = Espaco.m))
             val exportar = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { u ->
                 u?.let(vm::exportar)
             }

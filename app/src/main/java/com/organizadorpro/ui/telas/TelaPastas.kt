@@ -55,6 +55,7 @@ import com.organizadorpro.data.PASTA_DOWNLOAD
 import com.organizadorpro.ui.OrganizadorViewModel
 import com.organizadorpro.ui.caminhoCurto
 import com.organizadorpro.ui.theme.Espaco
+import androidx.compose.material.icons.outlined.CreateNewFolder
 import java.io.File
 
 private enum class Escolha { ORIGEM, DESTINO }
@@ -168,6 +169,7 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, ab
         SeletorPasta(
             titulo = if (e == Escolha.ORIGEM) "Pasta de origem" else "Pasta de destino",
             fechar = { escolha = null },
+            criar = e == Escolha.DESTINO,
         ) { p ->
             if (e == Escolha.ORIGEM) vm.adicionarOrigem(p) else vm.definirDestino(p)
             escolha = null
@@ -187,10 +189,12 @@ private fun Titulo(texto: String) {
 
 /** Navega pelas pastas do armazenamento e devolve a escolhida. */
 @Composable
-internal fun SeletorPasta(titulo: String, fechar: () -> Unit, escolher: (String) -> Unit) {
+internal fun SeletorPasta(titulo: String, fechar: () -> Unit, criar: Boolean = false, escolher: (String) -> Unit) {
     val raiz = remember { Environment.getExternalStorageDirectory().absolutePath }
     var atual by rememberSaveable { mutableStateOf(raiz) }
-    val sub = remember(atual) {
+    var versao by remember { mutableStateOf(0) }
+    var nova by remember { mutableStateOf(false) }
+    val sub = remember(atual, versao) {
         File(atual).listFiles()?.filter { it.isDirectory && !it.name.startsWith(".") }
             ?.sortedBy { it.name.lowercase() }.orEmpty()
     }
@@ -213,6 +217,14 @@ internal fun SeletorPasta(titulo: String, fechar: () -> Unit, escolher: (String)
                 )
                 HorizontalDivider()
                 LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
+                    if (criar) item {
+                        ListItem(
+                            modifier = Modifier.clickable { nova = true },
+                            leadingContent = { Icon(Icons.Outlined.CreateNewFolder, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                            headlineContent = { Text("Nova pasta", color = MaterialTheme.colorScheme.primary) },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        )
+                    }
                     if (sub.isEmpty()) item {
                         Text("Sem subpastas", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(Espaco.gg))
                     }
@@ -227,6 +239,36 @@ internal fun SeletorPasta(titulo: String, fechar: () -> Unit, escolher: (String)
                 }
                 Spacer(Modifier.height(Espaco.p))
             }
+        }
+    }
+    if (nova) {
+        var nome by remember { mutableStateOf("") }
+        val limpo = nome.trim()
+        val erro = when {
+            limpo.isEmpty() -> "Digite um nome"
+            '/' in limpo -> "Sem / no nome"
+            File(atual, limpo).exists() -> "Nome já existe"
+            else -> null
+        }
+        CaixaDialogo(
+            titulo = "Nova pasta",
+            aoFechar = { nova = false },
+            textoAcao = "Criar",
+            aoConfirmar = {
+                if (erro == null) {
+                    val p = File(atual, limpo)
+                    if (p.mkdirs()) { atual = p.absolutePath; versao++ }
+                    nova = false
+                }
+            },
+        ) {
+            com.organizadorpro.ui.TextoDaCaixa("Nome da pasta")
+            Spacer(Modifier.height(Espaco.g))
+            com.organizadorpro.ui.CampoNativo(texto = "", aoMudar = { nome = it }, comErro = erro != null && limpo.isNotEmpty())
+            if (erro != null && limpo.isNotEmpty()) Text(
+                erro, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(start = Espaco.g, top = Espaco.p),
+            )
         }
     }
 }

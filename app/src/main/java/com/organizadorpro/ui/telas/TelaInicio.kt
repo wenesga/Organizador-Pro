@@ -7,6 +7,7 @@ import android.text.format.DateUtils
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Settings
@@ -133,17 +135,55 @@ fun TelaInicio(
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
-                ListItem(
-                    leadingContent = { Icon(Icons.Outlined.Schedule, contentDescription = null) },
-                    headlineContent = { Text("Automático") },
-                    supportingContent = {
-                        TextButton(onClick = { escolherHora = true }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
-                            Text("Todo dia às %02d:%02d".format(c.hora, c.minuto))
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = Espaco.gg, vertical = Espaco.g),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Outlined.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.width(Espaco.g))
+                    Column(Modifier.weight(1f)) {
+                        Text("Automático", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Todo dia às %02d:%02d".format(c.hora, c.minuto),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.clickable { escolherHora = true }.padding(top = 2.dp),
+                        )
+                    }
+                    Switch(checked = c.automatico, onCheckedChange = vm::definirAutomatico)
+                }
+            }
+        }
+        // Arquivos soltos em cada origem: mostra o que o Organizar vai mover.
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            val soltos by androidx.compose.runtime.produceState(emptyList<Pair<String, Int>>(), c.origens, resultado) {
+                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    c.origens.map { o ->
+                        caminhoCurto(o) to (java.io.File(o).listFiles()?.count { it.isFile && !it.name.startsWith(".") } ?: 0)
+                    }
+                }
+            }
+            val pendentes = soltos.filter { it.second > 0 }
+            if (soltos.isNotEmpty()) Column {
+                Text("Para organizar", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = Espaco.p, bottom = Espaco.m))
+                Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, elevation = CardDefaults.cardElevation(3.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+                    if (pendentes.isEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = Espaco.gg, vertical = Espaco.g), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.width(Espaco.g))
+                        Text("Tudo organizado", style = MaterialTheme.typography.bodyLarge)
+                    }
+                    pendentes.forEachIndexed { i, (nome, qtd) ->
+                        if (i > 0) com.organizadorpro.ui.Divisor()
+                        Row(Modifier.fillMaxWidth().padding(horizontal = Espaco.gg, vertical = Espaco.g), verticalAlignment = Alignment.CenterVertically) {
+                            Text(nome, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                if (qtd == 1) "1 arquivo" else "$qtd arquivos",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (qtd > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
-                    },
-                    trailingContent = { Switch(checked = c.automatico, onCheckedChange = vm::definirAutomatico) },
-                    colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-                )
+                    }
+                }
             }
         }
     }
@@ -184,9 +224,10 @@ private fun CartaoResumo(
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
             Spacer(Modifier.height(Espaco.gg))
-            Button(onClick = organizar, enabled = permissao && !organizando, modifier = Modifier.height(48.dp), colors = com.organizadorpro.ui.theme.corBotao()) {
+            Button(onClick = organizar, enabled = permissao && !organizando, modifier = Modifier.height(48.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), colors = com.organizadorpro.ui.theme.corBotao()) {
                 if (organizando) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimaryContainer)
                 } else {
