@@ -781,7 +781,7 @@ private fun DialogoInformacoes(a: ArquivoMovido, fechar: () -> Unit) {
 /** Rótulo à esquerda e valor à direita, em duas colunas alinhadas. */
 @Composable
 private fun LinhaInfo(rotulo: String, valor: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = Espaco.m), horizontalArrangement = Arrangement.spacedBy(Espaco.g)) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(Espaco.g)) {
         Text(rotulo, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(0.38f))
         Text(valor, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(0.62f))
     }
@@ -816,7 +816,7 @@ private fun BarraDeAcoes(
             ) {
                 androidx.compose.material3.DropdownMenuItem(text = { Text("Abrir com") }, onClick = { menu = false; aoAbrirCom() })
                 androidx.compose.material3.DropdownMenuItem(text = { Text("Renomear") }, onClick = { menu = false; aoRenomear() })
-                androidx.compose.material3.DropdownMenuItem(text = { Text("Informações") }, onClick = { menu = false; aoInformar() })
+                androidx.compose.material3.DropdownMenuItem(text = { Text("Propriedades") }, onClick = { menu = false; aoInformar() })
             }
         }
     }
