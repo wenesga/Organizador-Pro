@@ -92,6 +92,10 @@ Kotlin · Jetpack Compose · Material 3 · DataStore · WorkManager · FileProvi
 - O acesso a todos os arquivos é usado só para mover, renomear e apagar o que você pediu.
 - Nenhum dado é coletado ou enviado.
 
+## 📄 Licença
+
+[PolyForm Noncommercial 1.0.0](LICENSE): pode ver, usar e modificar para **uso não comercial**. **Vender ou usar em produto comercial não é permitido.**
+
 ---
 
 <div align="center">
