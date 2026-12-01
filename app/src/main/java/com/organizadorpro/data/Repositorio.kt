@@ -85,7 +85,7 @@ class Repositorio(private val contexto: Context) {
             incluirSubpastas = j.optBoolean("incluirSubpastas"),
             modoTema = runCatching { ModoTema.valueOf(j.optString("modoTema")) }.getOrDefault(ModoTema.SISTEMA),
             corDestaque = j.optString("corDestaque").let { nome ->
-                val atual = when (nome) { "AMBAR" -> "LARANJA"; "CIANO" -> "TURQUESA"; else -> nome }
+                val atual = when (nome) { "AMBAR" -> "LARANJA"; "VERMELHO" -> "CINZA"; "CIANO" -> "TURQUESA"; else -> nome }
                 runCatching { CorDestaque.valueOf(atual) }.getOrDefault(CorDestaque.AZUL)
             },
             corCheia = j.optBoolean("corCheia", true),
