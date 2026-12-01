@@ -37,7 +37,7 @@ class Tom(val botao: Long, val noBotao: Long, val suave: Long, val noSuave: Long
 enum class CorDestaque(val rotulo: String, val claro: Tom, val escuro: Tom) {
     /** Android 12+: cor do papel de parede; os valores são só reserva. */
     AUTOMATICA("Automática", cheio(0xFF50545E), cheio(0xFF50545E)),
-    CINZA("Cinza", cheio(0xFF6B707A), cheio(0xFF6B707A)),
+    CINZA("Cinza", cheio(0xFF50545E), Tom(0xFFB4B7BD, 0xFF1B1C1F, 0xFFB4B7BD, 0xFF1B1C1F)),
     AZUL("Azul", cheio(0xFF3D7FEF), cheio(0xFF2F6FEB)),
     VERDE("Verde", cheio(0xFF0E9F6E), cheio(0xFF0E9F6E)),
     ROXO("Roxo", cheio(0xFF8E6BD6), cheio(0xFF8E6BD6)),
