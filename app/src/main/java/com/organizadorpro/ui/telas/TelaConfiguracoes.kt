@@ -130,7 +130,7 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
                             val marcada = c.corDestaque == cor
                             Box(
                                 Modifier.size(40.dp).clip(CircleShape)
-                                    .background(amostraDe(cor, escuro, contexto))
+                                    .background(amostraDe(cor, escuro, contexto, c.corCheia))
                                     .then(if (marcada) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
                                     .clickable(role = Role.RadioButton) { vm.definirCorDestaque(cor) }
                                     .semantics { contentDescription = cor.rotulo; selected = marcada },
@@ -140,6 +140,8 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
                             }
                         }
                     }
+                    Spacer(Modifier.height(Espaco.g))
+                    com.organizadorpro.ui.Segmentado(listOf(true to "Cheia", false to "Suave"), c.corCheia) { vm.definirCorCheia(it) }
                 }
             }
             Text("Backup", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface,

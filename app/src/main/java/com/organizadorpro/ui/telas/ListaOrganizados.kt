@@ -769,7 +769,7 @@ private fun DialogoInformacoes(a: ArquivoMovido, fechar: () -> Unit) {
         mostrarCancelar = false,
     ) {
         LinhaInfo("Nome", a.nome)
-        LinhaInfo("Caminho", a.pasta)
+        LinhaInfo("Caminho", a.pasta.replace(Regex("^/storage/[^/]+/\\d+/?"), "").ifEmpty { "/" })
         LinhaInfo("Tamanho", tamanho(f.length()))
         LinhaInfo("Formato", f.extension.lowercase().ifEmpty { "-" })
         midia.first?.let { LinhaInfo("Duração", it) }
@@ -781,7 +781,7 @@ private fun DialogoInformacoes(a: ArquivoMovido, fechar: () -> Unit) {
 /** Rótulo à esquerda e valor à direita, em duas colunas alinhadas. */
 @Composable
 private fun LinhaInfo(rotulo: String, valor: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(Espaco.g)) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 1.dp), horizontalArrangement = Arrangement.spacedBy(Espaco.g)) {
         Text(rotulo, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(0.38f))
         Text(valor, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(0.62f))
     }

@@ -238,6 +238,7 @@ class OrganizadorViewModel(app: Application) : AndroidViewModel(app) {
     fun definirApagarVazias(v: Boolean) = alterar { it.copy(apagarVazias = v) }
     fun definirNotificar(v: Boolean) = alterar { it.copy(notificar = v) }
     fun definirIncluirSubpastas(v: Boolean) = alterar { it.copy(incluirSubpastas = v) }
+    fun definirCorCheia(v: Boolean) = alterar { it.copy(corCheia = v) }
     fun definirModoTema(m: com.organizadorpro.data.ModoTema) = alterar { it.copy(modoTema = m) }
     fun definirFundoEscuro(f: com.organizadorpro.data.FundoEscuro) = alterar { it.copy(fundoEscuro = f) }
     fun definirCorDestaque(c: com.organizadorpro.data.CorDestaque) = alterar { it.copy(corDestaque = c) }

@@ -70,11 +70,19 @@ private fun derivado(bg: Long): Fundo {
     )
 }
 
+/** Ardósia: o cartão tem cor própria (#3D4552) e os outros níveis seguem a mesma escala em direção a ela. */
+private fun ardosia(): Fundo {
+    val bg = Color(0xFF303642)
+    val cartao = Color(0xFF3D4552)
+    fun c(f: Float) = lerp(bg, cartao, f / 0.11f).toArgb().toLong() and 0xFFFFFFFFL
+    return Fundo(0xFF303642, 0xFF303642, c(0.04f), c(0.07f), c(0.11f), c(0.15f), c(0.2f), c(0.11f), 0xFFE8E8EA, 0xFFB4B7BD)
+}
+
 private fun fundoDe(f: FundoEscuro) = when (f) {
     FundoEscuro.VINHO -> derivado(0xFF1A1113)
     FundoEscuro.PRETO -> Fundo(0xFF000000, 0xFF000000, 0xFF141516, 0xFF18191B, 0xFF212225, 0xFF2B2C30, 0xFF333438, 0xFF2B2C30, 0xFFE3E3E5, 0xFFC4C6CA)
     FundoEscuro.GRAFITE -> derivado(0xFF121416)
-    FundoEscuro.PETROLEO -> Fundo(0xFF22272B, 0xFF1C2125, 0xFF273238, 0xFF2C383E, 0xFF354249, 0xFF3F4D54, 0xFF465560, 0xFF3F4D54, 0xFFECF1F3, 0xFFB9C5CA)
+    FundoEscuro.ARDOSIA -> ardosia()
     FundoEscuro.MARINHO -> Fundo(0xFF171A26, 0xFF12141D, 0xFF252A39, 0xFF1F2330, 0xFF2E3447, 0xFF3A4155, 0xFF444C62, 0xFF3A4155, 0xFFF2F4F8, 0xFFC5CAD6)
     FundoEscuro.VERDE -> derivado(0xFF0B1512)
     FundoEscuro.ROXO -> derivado(0xFF14101D)
@@ -83,14 +91,23 @@ private fun fundoDe(f: FundoEscuro) = when (f) {
 /** Tons de uma cor no tema atual: botão, texto no botão, suave e texto no suave. A Automática vem do papel de parede. */
 private class Tons(val botao: Color, val noBotao: Color, val suave: Color, val noSuave: Color)
 
-private fun tonsDe(c: CorDestaque, escuro: Boolean, contexto: Context): Tons {
+/** Estilo suave (Material 3): botão em tom firme e fundo leve com pouca saturação, derivados da cor cheia. */
+private fun suaveDe(cor: Color, escuro: Boolean): Tons = if (escuro) Tons(
+    botao = lerp(cor, Color.White, 0.55f), noBotao = lerp(cor, Color.Black, 0.8f),
+    suave = lerp(Color(0xFF14161A), cor, 0.35f), noSuave = lerp(cor, Color.White, 0.8f),
+) else Tons(
+    botao = lerp(cor, Color.Black, 0.25f), noBotao = Color.White,
+    suave = lerp(Color.White, cor, 0.18f), noSuave = lerp(cor, Color.Black, 0.75f),
+)
+
+private fun tonsDe(c: CorDestaque, escuro: Boolean, contexto: Context, cheia: Boolean = true): Tons {
     if (c == CorDestaque.AUTOMATICA && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         fun t(id: Int) = Color(contexto.getColor(id))
-        return if (escuro) Tons(t(android.R.color.system_accent1_200), t(android.R.color.system_accent1_900), t(android.R.color.system_accent1_800), t(android.R.color.system_accent1_100))
-        else Tons(t(android.R.color.system_accent1_600), Color.White, t(android.R.color.system_accent1_100), t(android.R.color.system_accent1_900))
+        val cheio = t(android.R.color.system_accent1_600)
+        return if (cheia) Tons(cheio, Color.White, cheio, Color.White) else suaveDe(cheio, escuro)
     }
     val m = if (escuro) c.escuro else c.claro
-    return Tons(Color(m.botao), Color(m.noBotao), Color(m.suave), Color(m.noSuave))
+    return if (cheia) Tons(Color(m.botao), Color(m.noBotao), Color(m.suave), Color(m.noSuave)) else suaveDe(Color(m.botao), escuro)
 }
 
 private fun escuroDe(f: FundoEscuro, t: Tons): ColorScheme {
@@ -121,7 +138,7 @@ private fun ColorScheme.comTons(t: Tons) = copy(
 private fun claroDe(t: Tons) = BaseClara.comTons(t)
 
 /** Cor da bolinha na escolha do destaque: o tom do botão no modo atual (Automática: a do papel de parede). */
-fun amostraDe(cor: CorDestaque, escuro: Boolean, contexto: Context): Color = tonsDe(cor, escuro, contexto).botao
+fun amostraDe(cor: CorDestaque, escuro: Boolean, contexto: Context, cheia: Boolean = true): Color = tonsDe(cor, escuro, contexto, cheia).botao
 
 private val Formas = Shapes(
     extraSmall = RoundedCornerShape(4.dp),
@@ -169,6 +186,7 @@ fun corCategoria(indice: Int): Pair<Color, Color> {
 
 @Composable
 fun TemaOrganizador(
+    cheia: Boolean = true,
     modo: ModoTema = ModoTema.SISTEMA,
     cor: CorDestaque = CorDestaque.AZUL,
     fundo: FundoEscuro = FundoEscuro.MARINHO,
@@ -180,10 +198,10 @@ fun TemaOrganizador(
         ModoTema.ESCURO -> true
     }
     val contexto = LocalContext.current
-    val tons = tonsDe(cor, escuro, contexto)
+    val tons = tonsDe(cor, escuro, contexto, cheia)
     // O aviso de baixo (Snackbar) usa cores invertidas: a ação "Desfazer" precisa do tom do OUTRO tema, senão some no fundo claro.
     val esquema = (if (escuro) escuroDe(fundo, tons) else claroDe(tons))
-        .copy(inversePrimary = tonsDe(cor, !escuro, contexto).botao)
+        .copy(inversePrimary = tonsDe(cor, !escuro, contexto, cheia).botao)
     val view = LocalView.current
     if (!view.isInEditMode) SideEffect {
         (view.context as? Activity)?.window?.let { janela ->

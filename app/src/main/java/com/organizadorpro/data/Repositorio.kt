@@ -64,7 +64,7 @@ class Repositorio(private val contexto: Context) {
         put("automatico", c.automatico)
         put("hora", c.hora); put("minuto", c.minuto)
         put("apagarVazias", c.apagarVazias); put("notificar", c.notificar); put("incluirSubpastas", c.incluirSubpastas)
-        put("modoTema", c.modoTema.name); put("corDestaque", c.corDestaque.name); put("fundoEscuro", c.fundoEscuro.name)
+        put("modoTema", c.modoTema.name); put("corDestaque", c.corDestaque.name); put("fundoEscuro", c.fundoEscuro.name); put("corCheia", c.corCheia)
     }.toString()
 
     private fun lerConfig(texto: String): Configuracao? = runCatching {
@@ -85,11 +85,11 @@ class Repositorio(private val contexto: Context) {
             incluirSubpastas = j.optBoolean("incluirSubpastas"),
             modoTema = runCatching { ModoTema.valueOf(j.optString("modoTema")) }.getOrDefault(ModoTema.SISTEMA),
             corDestaque = j.optString("corDestaque").let { nome ->
-                // Laranja e Vermelho foram trocados por Âmbar e Rosa.
-                val atual = when (nome) { "AMBAR" -> "LARANJA"; "VERMELHO" -> "ROSA"; "CIANO" -> "TURQUESA"; else -> nome }
+                val atual = when (nome) { "AMBAR" -> "LARANJA"; "CIANO" -> "TURQUESA"; else -> nome }
                 runCatching { CorDestaque.valueOf(atual) }.getOrDefault(CorDestaque.AZUL)
             },
-            fundoEscuro = runCatching { FundoEscuro.valueOf(j.optString("fundoEscuro")) }.getOrDefault(FundoEscuro.MARINHO),
+            corCheia = j.optBoolean("corCheia", true),
+            fundoEscuro = runCatching { FundoEscuro.valueOf(j.optString("fundoEscuro").let { if (it == "PETROLEO") "ARDOSIA" else it }) }.getOrDefault(FundoEscuro.MARINHO),
         )
     }.getOrNull()
 
