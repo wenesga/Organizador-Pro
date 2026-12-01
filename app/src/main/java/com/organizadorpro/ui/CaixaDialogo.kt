@@ -163,9 +163,9 @@ fun CaixaDialogo(
                             // Ação normal: botão preenchido na cor de destaque. Destrutiva: cinza com texto vermelho.
                             Pilula(
                                 textoAcao,
-                                if (destrutivo) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onPrimary,
+                                MaterialTheme.colorScheme.onPrimary,
                                 acaoHabilitada, Modifier.weight(1f),
-                                preenchida = !destrutivo && acaoHabilitada, destrutiva = destrutivo,
+                                preenchida = acaoHabilitada,
                             ) { aoConfirmar() }
                         }
                     }
