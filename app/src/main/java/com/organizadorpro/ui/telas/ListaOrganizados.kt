@@ -508,7 +508,7 @@ private fun Miniatura(a: ArquivoMovido) {
     val b = bmp
     if (b != null) Image(b.asImageBitmap(), contentDescription = a.nome, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
     else Icon(
-        if (ehAudio(a.nome)) Icons.Outlined.MusicNote else Icons.Outlined.InsertDriveFile, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        iconeDoTipo(a.nome), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.fillMaxSize().padding(28.dp),
     )
 }

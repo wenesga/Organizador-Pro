@@ -165,7 +165,7 @@ fun CaixaDialogo(
                                 textoAcao,
                                 if (destrutivo) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onPrimary,
                                 acaoHabilitada, Modifier.weight(1f),
-                                preenchida = !destrutivo && acaoHabilitada,
+                                preenchida = !destrutivo && acaoHabilitada, destrutiva = destrutivo,
                             ) { aoConfirmar() }
                         }
                     }
@@ -176,10 +176,17 @@ fun CaixaDialogo(
 }
 
 @Composable
-private fun Pilula(texto: String, cor: Color, habilitado: Boolean, modifier: Modifier, preenchida: Boolean = false, aoTocar: () -> Unit) {
+private fun Pilula(texto: String, cor: Color, habilitado: Boolean, modifier: Modifier, preenchida: Boolean = false, destrutiva: Boolean = false, aoTocar: () -> Unit) {
     Box(
         modifier.height(52.dp)
-            .background(if (preenchida) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(26.dp))
+            .background(
+                when {
+                    preenchida -> MaterialTheme.colorScheme.primary
+                    destrutiva -> MaterialTheme.colorScheme.error.copy(alpha = 0.16f)
+                    else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                },
+                RoundedCornerShape(26.dp),
+            )
             .then(if (habilitado) Modifier.clickable { aoTocar() } else Modifier),
         contentAlignment = Alignment.Center,
     ) {
