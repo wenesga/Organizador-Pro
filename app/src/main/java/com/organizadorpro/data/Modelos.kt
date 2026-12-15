@@ -26,9 +26,14 @@ data class Configuracao(
     val fundoEscuro: FundoEscuro = FundoEscuro.MARINHO,
     /** Cor de destaque cheia (padrão) ou suave, no estilo do Material 3. */
     val corCheia: Boolean = true,
-    /** Destino próprio de cada origem (ex.: mídia do WhatsApp para o Download); sem entrada, vale o [destino]. */
+    /** Destino de cada origem (ex.: mídia do WhatsApp para o Download); sem entrada, a própria pasta. O [destino] geral só existe em configurações antigas. */
     val destinosDasOrigens: Map<String, String> = emptyMap(),
+    /** Tipos que cada origem organiza (ids das categorias e [ID_OUTROS]); sem entrada, todos. */
+    val tiposDasOrigens: Map<String, List<String>> = emptyMap(),
 ) {
+    /** Ids das categorias que [origem] organiza, ou null para todas. */
+    fun tiposDe(origem: String): Set<String>? = tiposDasOrigens[origem]?.toSet()
+
     /** Pasta onde ficam as subpastas das categorias de [origem]. */
     fun destinoDe(origem: String): java.io.File = java.io.File(
         destinosDasOrigens[origem]?.takeIf { it.isNotBlank() } ?: destino.ifBlank { origem },
@@ -80,6 +85,8 @@ data class Resultado(val quando: Long, val itens: List<ItemResultado>) {
 }
 
 const val NOME_OUTROS = "Outros"
+/** Id de Outros nos tipos de cada origem (Outros não é uma categoria guardada). */
+const val ID_OUTROS = "outros"
 
 val PASTA_DOWNLOAD: String =
     android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS).absolutePath

@@ -23,18 +23,21 @@ class Organizador(private val contexto: Context) {
             .filter { it.first.isNotEmpty() }
             .sortedByDescending { it.first.length }
         val nomesCategorias = config.categorias.map { it.nome }.toSet() + NOME_OUTROS
+        val idPorNome = config.categorias.associate { it.nome to it.id } + (NOME_OUTROS to ID_OUTROS)
         val agora = System.currentTimeMillis()
 
         for (caminho in config.origens) {
             val origem = File(caminho)
             val destino = config.destinoDe(caminho)
+            val tipos = config.tiposDe(caminho)
             if (!origem.isDirectory) continue
             // Pastas das categorias ficam de fora da busca, para não mexer no que já foi organizado.
             val protegidas = nomesCategorias.map { File(destino, it).canonicalPath }.toSet() + destino.canonicalPath
             val subpastas = mutableListOf<File>()
             val arquivos = if (config.incluirSubpastas) {
                 origem.walkTopDown()
-                    .onEnter { d -> d == origem || (!d.name.startsWith(".") && d.canonicalPath !in protegidas).also { if (it) subpastas += d } }
+                    // Pastas de figurinhas (como "WhatsApp Stickers") ficam de fora: são webp e iriam para Imagens.
+                    .onEnter { d -> d == origem || (!d.name.startsWith(".") && !d.name.endsWith("Stickers") && d.canonicalPath !in protegidas).also { if (it) subpastas += d } }
                     .filter { it.isFile }
                     .toList()
             } else {
@@ -44,6 +47,8 @@ class Organizador(private val contexto: Context) {
                 if (!arq.isFile || ignorar(arq, agora)) continue
                 val nome = arq.name.lowercase()
                 val categoria = regras.firstOrNull { nome.endsWith(".${it.first}") }?.second ?: NOME_OUTROS
+                // Origem com tipos escolhidos: o que não é desses tipos fica onde está.
+                if (tipos != null && idPorNome[categoria] !in tipos) continue
                 val pasta = File(destino, categoria).apply { mkdirs() }
                 val alvo = livre(File(pasta, arq.name))
                 val tamanho = arq.length()

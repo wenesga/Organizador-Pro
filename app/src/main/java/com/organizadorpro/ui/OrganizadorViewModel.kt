@@ -247,10 +247,14 @@ class OrganizadorViewModel(app: Application) : AndroidViewModel(app) {
         if (caminho in it.origens) it else it.copy(origens = it.origens + caminho)
     }
     fun removerOrigem(caminho: String) = alterar("Pasta removida") {
-        it.copy(origens = it.origens - caminho, destinosDasOrigens = it.destinosDasOrigens - caminho)
+        it.copy(origens = it.origens - caminho, destinosDasOrigens = it.destinosDasOrigens - caminho, tiposDasOrigens = it.tiposDasOrigens - caminho)
     }
-    fun definirDestino(caminho: String) = alterar { it.copy(destino = caminho) }
-    /** Destino próprio de uma origem; vazio volta para o destino geral. */
+    /** Tipos que uma origem organiza; todos marcados (ou nenhum) voltam para "Todos". */
+    fun definirTiposDaOrigem(origem: String, tipos: Set<String>) = alterar {
+        val todos = it.categorias.map { k -> k.id }.toSet() + com.organizadorpro.data.ID_OUTROS
+        it.copy(tiposDasOrigens = if (tipos.isEmpty() || tipos.containsAll(todos)) it.tiposDasOrigens - origem else it.tiposDasOrigens + (origem to tipos.toList()))
+    }
+    /** Destino de uma origem; vazio volta para a mesma pasta. */
     fun definirDestinoDaOrigem(origem: String, caminho: String) = alterar {
         it.copy(destinosDasOrigens = if (caminho.isBlank()) it.destinosDasOrigens - origem else it.destinosDasOrigens + (origem to caminho))
     }

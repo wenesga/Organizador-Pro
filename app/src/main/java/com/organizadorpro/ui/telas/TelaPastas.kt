@@ -1,5 +1,7 @@
 package com.organizadorpro.ui.telas
 
+// Tela Pastas: um cartão por pasta de origem (origem, destino e tipos) e as opções da organização.
+
 import android.os.Environment
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +40,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.DriveFileMove
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -52,34 +55,71 @@ import com.organizadorpro.data.Configuracao
 import com.organizadorpro.ui.CaixaDialogo
 import com.organizadorpro.ui.TextoDaCaixa
 import com.organizadorpro.data.PASTA_DOWNLOAD
+import com.organizadorpro.data.ID_OUTROS
+import com.organizadorpro.data.NOME_OUTROS
+import androidx.compose.material.icons.outlined.Category
 import com.organizadorpro.ui.OrganizadorViewModel
 import com.organizadorpro.ui.caminhoCurto
 import com.organizadorpro.ui.theme.Espaco
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import java.io.File
 
-private enum class Escolha { ORIGEM, DESTINO }
+/** Ids e nomes dos tipos que uma origem pode organizar: as categorias e Outros. */
+private fun opcoesDeTipo(c: Configuracao) = c.categorias.map { it.id to it.nome } + (ID_OUTROS to NOME_OUTROS)
+
+/** "Imagens, Vídeos", na ordem das categorias. */
+private fun nomesDosTipos(c: Configuracao, tipos: Set<String>) =
+    opcoesDeTipo(c).filter { it.first in tipos }.joinToString { it.second }
+
+/** Caixa com uma linha marcável por tipo; Salvar só com pelo menos um marcado. */
+@Composable
+private fun CaixaTipos(c: Configuracao, origem: String, fechar: () -> Unit, salvar: (Set<String>) -> Unit) {
+    val opcoes = opcoesDeTipo(c)
+    var marcados by remember { mutableStateOf(c.tiposDe(origem) ?: opcoes.map { it.first }.toSet()) }
+    CaixaDialogo(
+        titulo = "Tipos de ${File(origem).name}",
+        aoFechar = fechar,
+        textoAcao = "Salvar",
+        aoConfirmar = { if (marcados.isNotEmpty()) salvar(marcados) },
+    ) {
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().heightIn(max = 380.dp)) {
+            items(opcoes, key = { it.first }) { (id, nome) ->
+                val marcado = id in marcados
+                ListItem(
+                    modifier = Modifier.clickable { marcados = if (marcado) marcados - id else marcados + id },
+                    headlineContent = { Text(nome) },
+                    trailingContent = { androidx.compose.material3.Checkbox(checked = marcado, onCheckedChange = null) },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                )
+            }
+        }
+        if (marcados.isEmpty()) Text(
+            "Marque um tipo", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(start = Espaco.g, top = Espaco.p),
+        )
+    }
+}
 
 @Composable
 fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, abrirConfig: () -> Unit = {}) {
-    var escolha by rememberSaveable { mutableStateOf<Escolha?>(null) }
+    var escolhendoOrigem by rememberSaveable { mutableStateOf(false) }
     var removerPasta by remember { mutableStateOf<String?>(null) }
-    // Origem cujo destino próprio está sendo escolhido.
+    // Origem cujo destino está sendo escolhido.
     var origemDoDestino by rememberSaveable { mutableStateOf<String?>(null) }
-    // Destino a remover: "" é o destino geral; um caminho é o destino próprio daquela origem.
+    // Origem cujo destino vai voltar para a mesma pasta.
     var removerDestino by remember { mutableStateOf<String?>(null) }
+    // Origem cujos tipos estão sendo escolhidos.
+    var tiposDaOrigem by rememberSaveable { mutableStateOf<String?>(null) }
     val transparente = ListItemDefaults.colors(containerColor = Color.Transparent)
+    tiposDaOrigem?.let { o -> CaixaTipos(c, o, fechar = { tiposDaOrigem = null }) { vm.definirTiposDaOrigem(o, it); tiposDaOrigem = null } }
     removerDestino?.let { o ->
         CaixaDialogo(
             titulo = "Remover destino?",
             aoFechar = { removerDestino = null },
             textoAcao = "Remover",
             destrutivo = true,
-            aoConfirmar = {
-                if (o.isEmpty()) vm.definirDestino("") else vm.definirDestinoDaOrigem(o, "")
-                removerDestino = null
-            },
-        ) { TextoDaCaixa(if (o.isEmpty()) "Usar a mesma pasta?" else "Usar o destino geral em ${File(o).name}?") }
+            aoConfirmar = { vm.definirDestinoDaOrigem(o, ""); removerDestino = null },
+        ) { TextoDaCaixa("Usar a mesma pasta?") }
     }
     removerPasta?.let { p ->
         CaixaDialogo(
@@ -105,59 +145,64 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, ab
         }
         if (!permissao) item { CartaoPermissao() }
 
-        item { Titulo("Origem") }
-        item {
+        item { Titulo("Pastas para organizar") }
+        // Um cartão por pasta: a origem em cima e o destino embaixo, cada um com a sua lixeira.
+        items(c.origens, key = { it }) { p ->
+            val proprio = c.destinosDasOrigens[p]
             Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
-                c.origens.forEachIndexed { i, p ->
-                    if (i > 0) HorizontalDivider()
-                    // Tocar na origem escolhe um destino só dela; com destino próprio, a linha mostra para onde vai.
-                    val proprio = c.destinosDasOrigens[p]
-                    ListItem(
-                        modifier = Modifier.clickable(enabled = permissao) { origemDoDestino = p },
-                        leadingContent = { Icon(if (p == PASTA_DOWNLOAD) Icons.Outlined.Download else Icons.Outlined.Folder, contentDescription = null) },
-                        headlineContent = { Text(File(p).name) },
-                        supportingContent = when {
-                            proprio != null -> { { Text("Para ${caminhoCurto(proprio)}", color = MaterialTheme.colorScheme.primary) } }
-                            caminhoCurto(p) == File(p).name -> null
-                            else -> { { Text(caminhoCurto(p)) } }
-                        },
-                        // Lixeira cinza e discreta; abre a confirmação "Remover?". Com uma origem só, não dá para remover.
-                        trailingContent = if (proprio != null || c.origens.size > 1) {
-                            { Row {
-                                if (proprio != null) IconButton(onClick = { removerDestino = p }) {
-                                    Icon(Icons.Outlined.Close, contentDescription = "Remover destino", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                if (c.origens.size > 1) IconButton(onClick = { removerPasta = p }) {
-                                    Icon(androidx.compose.material.icons.Icons.Outlined.Delete, contentDescription = "Remover", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            } }
-                        } else null,
-                        colors = transparente,
-                    )
-                }
+                ListItem(
+                    overlineContent = { Text("Origem") },
+                    leadingContent = { Icon(if (p == PASTA_DOWNLOAD) Icons.Outlined.Download else Icons.Outlined.Folder, contentDescription = null) },
+                    headlineContent = { Text(File(p).name) },
+                    supportingContent = if (caminhoCurto(p) == File(p).name) null else { { Text(caminhoCurto(p)) } },
+                    // Com uma pasta só, não dá para remover.
+                    trailingContent = if (c.origens.size > 1) {
+                        { IconButton(onClick = { removerPasta = p }) {
+                            Icon(Icons.Outlined.Delete, contentDescription = "Remover pasta", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } }
+                    } else null,
+                    colors = transparente,
+                )
                 HorizontalDivider()
                 ListItem(
-                    modifier = Modifier.clickable(enabled = permissao) { escolha = Escolha.ORIGEM },
-                    leadingContent = { Icon(Icons.Outlined.CreateNewFolder, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                    headlineContent = { Text("Adicionar", color = MaterialTheme.colorScheme.primary) },
+                    modifier = Modifier.clickable(enabled = permissao) { origemDoDestino = p },
+                    overlineContent = { Text("Destino") },
+                    leadingContent = { Icon(Icons.Outlined.DriveFileMove, contentDescription = null) },
+                    headlineContent = {
+                        Text(if (proprio == null) "Mesma pasta" else caminhoCurto(proprio), color = if (proprio == null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary)
+                    },
+                    // A lixeira do destino só aparece quando ele é outra pasta; remover volta para a mesma pasta.
+                    trailingContent = if (proprio != null) {
+                        { IconButton(onClick = { removerDestino = p }) {
+                            Icon(Icons.Outlined.Delete, contentDescription = "Remover destino", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } }
+                    } else null,
+                    colors = transparente,
+                )
+                HorizontalDivider()
+                // Tipos que esta pasta organiza; o resto fica onde está.
+                val tipos = c.tiposDe(p)
+                ListItem(
+                    modifier = Modifier.clickable { tiposDaOrigem = p },
+                    overlineContent = { Text("Tipos") },
+                    leadingContent = { Icon(Icons.Outlined.Category, contentDescription = null) },
+                    headlineContent = {
+                        Text(
+                            if (tipos == null) "Todos" else nomesDosTipos(c, tipos),
+                            color = if (tipos == null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
+                            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                    },
                     colors = transparente,
                 )
             }
         }
-
-        item { Titulo("Destino") }
         item {
             Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
                 ListItem(
-                    modifier = Modifier.clickable(enabled = permissao) { escolha = Escolha.DESTINO },
-                    leadingContent = { Icon(Icons.Outlined.FolderOpen, contentDescription = null) },
-                    headlineContent = { Text(if (c.destino.isBlank()) "Mesma pasta" else File(c.destino).name) },
-                    supportingContent = if (c.destino.isBlank()) null else { { Text(caminhoCurto(c.destino)) } },
-                    trailingContent = {
-                        if (c.destino.isNotBlank()) IconButton(onClick = { removerDestino = "" }) {
-                            Icon(Icons.Outlined.Delete, contentDescription = "Remover destino", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    },
+                    modifier = Modifier.clickable(enabled = permissao) { escolhendoOrigem = true },
+                    leadingContent = { Icon(Icons.Outlined.CreateNewFolder, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                    headlineContent = { Text("Adicionar pasta", color = MaterialTheme.colorScheme.primary) },
                     colors = transparente,
                 )
             }
@@ -193,14 +238,10 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, ab
         }
     }
 
-    escolha?.let { e ->
-        SeletorPasta(
-            titulo = if (e == Escolha.ORIGEM) "Pasta de origem" else "Pasta de destino",
-            fechar = { escolha = null },
-            criar = e == Escolha.DESTINO,
-        ) { p ->
-            if (e == Escolha.ORIGEM) vm.adicionarOrigem(p) else vm.definirDestino(p)
-            escolha = null
+    if (escolhendoOrigem) {
+        SeletorPasta(titulo = "Pasta de origem", fechar = { escolhendoOrigem = false }) { p ->
+            vm.adicionarOrigem(p)
+            escolhendoOrigem = false
         }
     }
     origemDoDestino?.let { o ->
@@ -223,90 +264,4 @@ private fun Titulo(texto: String) {
         color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(start = Espaco.p, top = Espaco.m),
     )
-}
-
-/** Navega pelas pastas do armazenamento e devolve a escolhida. */
-@Composable
-internal fun SeletorPasta(titulo: String, fechar: () -> Unit, criar: Boolean = false, escolher: (String) -> Unit) {
-    val raiz = remember { Environment.getExternalStorageDirectory().absolutePath }
-    var atual by rememberSaveable { mutableStateOf(raiz) }
-    var versao by remember { mutableStateOf(0) }
-    var nova by remember { mutableStateOf(false) }
-    val sub = remember(atual, versao) {
-        File(atual).listFiles()?.filter { it.isDirectory && !it.name.startsWith(".") }
-            ?.sortedBy { it.name.lowercase() }.orEmpty()
-    }
-    CaixaDialogo(
-        titulo = titulo,
-        aoFechar = fechar,
-        textoAcao = "Escolher",
-        aoConfirmar = { escolher(atual) },
-    ) {
-        run {
-            Column {
-                ListItem(
-                    leadingContent = {
-                        if (atual != raiz) IconButton(onClick = { atual = File(atual).parent ?: raiz }) {
-                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Voltar")
-                        }
-                    },
-                    headlineContent = { Text(caminhoCurto(atual), style = MaterialTheme.typography.titleSmall) },
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                )
-                HorizontalDivider()
-                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
-                    if (criar) item {
-                        ListItem(
-                            modifier = Modifier.clickable { nova = true },
-                            leadingContent = { Icon(Icons.Outlined.CreateNewFolder, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                            headlineContent = { Text("Nova pasta", color = MaterialTheme.colorScheme.primary) },
-                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        )
-                    }
-                    if (sub.isEmpty()) item {
-                        Text("Sem subpastas", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(Espaco.gg))
-                    }
-                    items(sub, key = { it.absolutePath }) { f ->
-                        ListItem(
-                            modifier = Modifier.clickable { atual = f.absolutePath },
-                            leadingContent = { Icon(Icons.Outlined.Folder, contentDescription = null) },
-                            headlineContent = { Text(f.name) },
-                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        )
-                    }
-                }
-                Spacer(Modifier.height(Espaco.p))
-            }
-        }
-    }
-    if (nova) {
-        var nome by remember { mutableStateOf("") }
-        val limpo = nome.trim()
-        val erro = when {
-            limpo.isEmpty() -> "Digite um nome"
-            '/' in limpo -> "Sem / no nome"
-            File(atual, limpo).exists() -> "Nome já existe"
-            else -> null
-        }
-        CaixaDialogo(
-            titulo = "Nova pasta",
-            aoFechar = { nova = false },
-            textoAcao = "Criar",
-            aoConfirmar = {
-                if (erro == null) {
-                    val p = File(atual, limpo)
-                    if (p.mkdirs()) { atual = p.absolutePath; versao++ }
-                    nova = false
-                }
-            },
-        ) {
-            com.organizadorpro.ui.TextoDaCaixa("Nome da pasta")
-            Spacer(Modifier.height(Espaco.g))
-            com.organizadorpro.ui.CampoNativo(texto = "", aoMudar = { nome = it }, comErro = erro != null && limpo.isNotEmpty())
-            if (erro != null && limpo.isNotEmpty()) Text(
-                erro, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(start = Espaco.g, top = Espaco.p),
-            )
-        }
-    }
 }

@@ -62,6 +62,7 @@ class Repositorio(private val contexto: Context) {
         put("origens", JSONArray(c.origens))
         put("destino", c.destino)
         put("destinosDasOrigens", JSONObject(c.destinosDasOrigens))
+        put("tiposDasOrigens", JSONObject().apply { c.tiposDasOrigens.forEach { (o, t) -> put(o, JSONArray(t)) } })
         put("automatico", c.automatico)
         put("hora", c.hora); put("minuto", c.minuto)
         put("apagarVazias", c.apagarVazias); put("notificar", c.notificar); put("incluirSubpastas", c.incluirSubpastas)
@@ -79,8 +80,14 @@ class Repositorio(private val contexto: Context) {
         Configuracao(
             categorias = cats,
             origens = j.getJSONArray("origens").strings(),
-            destino = j.optString("destino"),
-            destinosDasOrigens = j.optJSONObject("destinosDasOrigens")?.let { o -> o.keys().asSequence().associateWith { o.getString(it) } }.orEmpty(),
+            // O destino geral saiu da tela: quem tinha um passa a ter esse destino em cada pasta que ainda não tinha o seu.
+            destino = "",
+            destinosDasOrigens = j.getJSONArray("origens").strings().let { origens ->
+                val geral = j.optString("destino")
+                val proprios = j.optJSONObject("destinosDasOrigens")?.let { o -> o.keys().asSequence().associateWith { o.getString(it) } }.orEmpty()
+                (if (geral.isBlank()) emptyMap() else origens.associateWith { geral }) + proprios
+            },
+            tiposDasOrigens = j.optJSONObject("tiposDasOrigens")?.let { o -> o.keys().asSequence().associateWith { o.getJSONArray(it).strings() } }.orEmpty(),
             automatico = j.optBoolean("automatico"),
             hora = j.optInt("hora", 6), minuto = j.optInt("minuto"),
             apagarVazias = j.optBoolean("apagarVazias", true), notificar = j.optBoolean("notificar", true),
