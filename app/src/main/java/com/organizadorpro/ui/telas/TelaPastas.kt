@@ -157,8 +157,8 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, ab
                     val proprio = c.destinosDasOrigens[p]
                     val tipos = c.tiposDe(p)
                     val aberta = p in abertas
-                    // Fechada, a linha resume o que foge do padrão, para não ficar esquecido.
-                    val resumo = listOfNotNull(proprio?.let { "Para ${caminhoCurto(it)}" }, tipos?.let { nomesDosTipos(c, it) }).joinToString(", ")
+                    // Fechada, a linha mostra só o destino diferente, curto, para não cortar com reticências.
+                    val resumo = proprio?.let { "Para ${File(it).name}" }.orEmpty()
                     val giro by androidx.compose.animation.core.animateFloatAsState(if (aberta) 180f else 0f, androidx.compose.animation.core.tween(320), label = "seta")
                     ListItem(
                         modifier = Modifier.clickable { abertas = if (aberta) abertas - p else abertas + p },

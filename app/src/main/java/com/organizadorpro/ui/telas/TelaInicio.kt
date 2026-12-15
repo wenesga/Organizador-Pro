@@ -61,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.organizadorpro.data.Configuracao
+import com.organizadorpro.data.idDoTipo
 import com.organizadorpro.data.Resultado
 import com.organizadorpro.ui.CaixaDialogo
 import com.organizadorpro.ui.ICONE_OUTROS
@@ -156,10 +157,11 @@ fun TelaInicio(
         }
         // Arquivos soltos em cada origem: mostra o que o Organizar vai mover.
         item(span = { GridItemSpan(maxLineSpan) }) {
-            val soltos by androidx.compose.runtime.produceState(emptyList<Pair<String, Int>>(), c.origens, resultado) {
+            val soltos by androidx.compose.runtime.produceState(emptyList<Pair<String, Int>>(), c, resultado) {
                 value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     c.origens.map { o ->
-                        caminhoCurto(o) to (java.io.File(o).listFiles()?.count { it.isFile && !it.name.startsWith(".") } ?: 0)
+                        val tipos = c.tiposDe(o)
+                        caminhoCurto(o) to (java.io.File(o).listFiles()?.count { it.isFile && !it.name.startsWith(".") && (tipos == null || c.idDoTipo(it.name) in tipos) } ?: 0)
                     }
                 }
             }

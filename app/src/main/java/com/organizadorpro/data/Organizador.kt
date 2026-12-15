@@ -158,3 +158,12 @@ class Organizador(private val contexto: Context) {
         }.getOrDefault(false)
     }
 }
+
+/** Id da categoria do arquivo pela extensão mais longa; sem categoria, [ID_OUTROS]. */
+fun Configuracao.idDoTipo(nomeArquivo: String): String {
+    val n = nomeArquivo.lowercase()
+    return categorias
+        .flatMap { c -> c.extensoes.map { it.trim().trimStart('.').lowercase() to c.id } }
+        .filter { it.first.isNotEmpty() && n.endsWith(".${it.first}") }
+        .maxByOrNull { it.first.length }?.second ?: ID_OUTROS
+}
