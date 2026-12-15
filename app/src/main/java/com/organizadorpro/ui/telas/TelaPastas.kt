@@ -243,7 +243,7 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, ab
                     modifier = Modifier.clickable { vm.definirIncluirSubpastas(!c.incluirSubpastas) },
                     leadingContent = { Icon(Icons.Outlined.AccountTree, contentDescription = null) },
                     headlineContent = { Text("Incluir subpastas") },
-                    trailingContent = { Switch(checked = c.incluirSubpastas, onCheckedChange = vm::definirIncluirSubpastas) },
+                    trailingContent = { Switch(checked = c.incluirSubpastas, onCheckedChange = vm::definirIncluirSubpastas, colors = com.organizadorpro.ui.theme.corInterruptor()) },
                     colors = transparente,
                 )
                 HorizontalDivider()
@@ -251,7 +251,7 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, ab
                     modifier = Modifier.clickable { vm.definirApagarVazias(!c.apagarVazias) },
                     leadingContent = { Icon(Icons.Outlined.DeleteSweep, contentDescription = null) },
                     headlineContent = { Text("Apagar pastas vazias") },
-                    trailingContent = { Switch(checked = c.apagarVazias, onCheckedChange = vm::definirApagarVazias) },
+                    trailingContent = { Switch(checked = c.apagarVazias, onCheckedChange = vm::definirApagarVazias, colors = com.organizadorpro.ui.theme.corInterruptor()) },
                     colors = transparente,
                 )
                 HorizontalDivider()
@@ -259,7 +259,7 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, ab
                     modifier = Modifier.clickable { vm.definirNotificar(!c.notificar) },
                     leadingContent = { Icon(Icons.Outlined.Notifications, contentDescription = null) },
                     headlineContent = { Text("Notificar ao terminar") },
-                    trailingContent = { Switch(checked = c.notificar, onCheckedChange = vm::definirNotificar) },
+                    trailingContent = { Switch(checked = c.notificar, onCheckedChange = vm::definirNotificar, colors = com.organizadorpro.ui.theme.corInterruptor()) },
                     colors = transparente,
                 )
             }

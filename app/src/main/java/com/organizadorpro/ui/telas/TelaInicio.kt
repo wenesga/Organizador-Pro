@@ -151,7 +151,7 @@ fun TelaInicio(
                             modifier = Modifier.clickable { escolherHora = true }.padding(top = 2.dp),
                         )
                     }
-                    Switch(checked = c.automatico, onCheckedChange = vm::definirAutomatico)
+                    Switch(checked = c.automatico, onCheckedChange = vm::definirAutomatico, colors = com.organizadorpro.ui.theme.corInterruptor())
                 }
             }
         }

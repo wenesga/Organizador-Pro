@@ -121,7 +121,7 @@ private fun escuroDe(f: FundoEscuro, t: Tons): ColorScheme {
         surfaceVariant = Color(d.variante), outlineVariant = Color(d.variante),
         onBackground = Color(d.texto), onSurface = Color(d.texto), onSurfaceVariant = Color(d.textoVariante),
         outline = Color(0xFF8E9195),
-    ).comTons(t)
+    ).comTons(t).comTextoClaro(t)
 }
 
 /** Botão no `primary` (com o texto próprio), suave no `primaryContainer`; seleções usam o botão. */
@@ -214,9 +214,29 @@ fun TemaOrganizador(
     MaterialTheme(colorScheme = esquema, shapes = Formas, content = content)
 }
 
-/** Botão cheio: tom do botão com o texto próprio. */
+/** Botão cheio: sempre a cor cheia do destaque (no escuro o primary fica mais claro, para o texto). */
 @Composable
 fun corBotao() = androidx.compose.material3.ButtonDefaults.buttonColors(
-    containerColor = MaterialTheme.colorScheme.primary,
-    contentColor = MaterialTheme.colorScheme.onPrimary,
+    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+)
+
+/**
+ * No escuro, a cor cheia (com texto branco) fica escura demais para texto e ícone sobre o fundo.
+ * O primary e o secondary, usados em texto e ícone, ganham um tom mais claro da mesma cor;
+ * botão, interruptor e aba escolhida continuam na cor cheia (secondaryContainer).
+ */
+private fun ColorScheme.comTextoClaro(t: Tons): ColorScheme =
+    if (t.noBotao != Color.White) this
+    else copy(
+        primary = lerp(t.botao, Color.White, 0.45f), onPrimary = lerp(t.botao, Color.Black, 0.75f),
+        secondary = lerp(t.botao, Color.White, 0.45f), onSecondary = lerp(t.botao, Color.Black, 0.75f),
+    )
+
+/** Interruptor ligado na cor cheia do destaque, com a bolinha na cor do texto do botão. */
+@Composable
+fun corInterruptor() = androidx.compose.material3.SwitchDefaults.colors(
+    checkedTrackColor = MaterialTheme.colorScheme.secondaryContainer,
+    checkedThumbColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    checkedIconColor = MaterialTheme.colorScheme.secondaryContainer,
 )
