@@ -155,7 +155,7 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, ab
                     supportingContent = if (c.destino.isBlank()) null else { { Text(caminhoCurto(c.destino)) } },
                     trailingContent = {
                         if (c.destino.isNotBlank()) IconButton(onClick = { removerDestino = "" }) {
-                            Icon(Icons.Outlined.Close, contentDescription = "Remover destino", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(Icons.Outlined.Delete, contentDescription = "Remover destino", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     },
                     colors = transparente,
