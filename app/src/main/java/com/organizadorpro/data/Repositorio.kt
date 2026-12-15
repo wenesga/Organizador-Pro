@@ -98,7 +98,7 @@ class Repositorio(private val contexto: Context) {
                 runCatching { CorDestaque.valueOf(atual) }.getOrDefault(CorDestaque.AZUL_ACO)
             },
             corCheia = j.optBoolean("corCheia", true),
-            fundoEscuro = runCatching { FundoEscuro.valueOf(j.optString("fundoEscuro").let { if (it == "PETROLEO") "ARDOSIA" else it }) }.getOrDefault(FundoEscuro.MARINHO),
+            fundoEscuro = runCatching { FundoEscuro.valueOf(j.optString("fundoEscuro").let { if (it == "ARDOSIA") "PETROLEO" else it }) }.getOrDefault(FundoEscuro.MARINHO),
         )
     }.getOrNull()
 
