@@ -66,7 +66,7 @@ import com.wenes.tema.amostraDe
 @Composable
 fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> Unit) {
     BackHandler(onBack = voltar)
-    val cores = CorDestaque.entries.filter { it != CorDestaque.AUTOMATICA || Build.VERSION.SDK_INT >= Build.VERSION_CODES.S }
+    val cores = CorDestaque.disponiveis().filter { it != CorDestaque.AUTOMATICA || Build.VERSION.SDK_INT >= Build.VERSION_CODES.S }
     // O círculo mostra a cor que o tema usa de verdade, no claro ou no escuro.
     val escuro = when (c.modoTema) {
         ModoTema.ESCURO -> true
