@@ -132,7 +132,7 @@ fun TelaCategorias(c: Configuracao, espaco: Map<String, Long>, vm: OrganizadorVi
         FloatingActionButton(
             onClick = { editando = Categoria(vm.novoId(), "", emptyList(), "pasta", c.categorias.size % QTD_CORES) },
             modifier = Modifier.align(Alignment.BottomEnd).padding(Espaco.gg),
-            containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         ) { Icon(Icons.Outlined.Add, contentDescription = "Adicionar categoria") }
     }
 

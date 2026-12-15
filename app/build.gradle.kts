@@ -66,4 +66,6 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work)
+    implementation(libs.material.color.utilities)
+    testImplementation(libs.junit)
 }

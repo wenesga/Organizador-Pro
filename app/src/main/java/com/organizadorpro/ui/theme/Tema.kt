@@ -90,28 +90,12 @@ private fun fundoDe(f: FundoEscuro) = when (f) {
     FundoEscuro.ROXO -> derivado(0xFF14101D)
 }
 
-/** Tons de uma cor no tema atual: botão, texto no botão, suave e texto no suave. A Automática vem do papel de parede. */
-private class Tons(val botao: Color, val noBotao: Color, val suave: Color, val noSuave: Color)
-
-/** Estilo suave (Material You): tons claros da cor cheia, com texto escuro da mesma cor no claro e no escuro. */
-private fun suaveDe(cor: Color, escuro: Boolean): Tons = if (escuro) Tons(
-    botao = lerp(cor, Color.White, 0.55f), noBotao = lerp(cor, Color.Black, 0.4f),
-    suave = lerp(Color(0xFF14161A), cor, 0.35f), noSuave = lerp(cor, Color.White, 0.8f),
-) else Tons(
-    botao = lerp(cor, Color.White, 0.55f), noBotao = lerp(cor, Color.Black, 0.4f),
-    suave = lerp(Color.White, cor, 0.18f), noSuave = lerp(cor, Color.Black, 0.60f),
-)
-
+/** Tons da cor de destaque, calculados pelo Material 3 a partir da cor de origem (ver `TonsMaterial.kt`). */
 private fun tonsDe(c: CorDestaque, escuro: Boolean, contexto: Context, cheia: Boolean = true): Tons {
-    if (c == CorDestaque.AUTOMATICA && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        fun t(id: Int) = Color(contexto.getColor(id))
-        val cheio = t(android.R.color.system_accent1_600)
-        return if (cheia) Tons(cheio, Color.White, cheio, Color.White) else suaveDe(cheio, escuro)
-    }
-    // O tema claro usa a mesma cor e o mesmo tom do tema escuro.
-    val m = c.escuro
-    // Cheia (como o Clássico do Ciclo Treino): a cor pura no botão e no suave. Suave: tons calculados a partir dela.
-    return if (cheia) Tons(Color(m.botao), Color(m.noBotao), Color(m.botao), Color(m.noBotao)) else suaveDe(Color(m.botao), escuro)
+    val origem = if (c == CorDestaque.AUTOMATICA && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+        contexto.getColor(android.R.color.system_accent1_600)
+    else c.claro.botao.toInt()
+    return tonsMaterial(origem, escuro, cheia)
 }
 
 private fun escuroDe(f: FundoEscuro, t: Tons): ColorScheme {
@@ -132,10 +116,10 @@ private fun escuroDe(f: FundoEscuro, t: Tons): ColorScheme {
 private fun ColorScheme.comTons(t: Tons) = copy(
     primary = t.botao, onPrimary = t.noBotao,
     primaryContainer = t.suave, onPrimaryContainer = t.noSuave,
-    secondary = t.botao, onSecondary = t.noBotao,
-    secondaryContainer = t.botao, onSecondaryContainer = t.noBotao,
-    tertiary = t.botao, onTertiary = t.noBotao,
-    tertiaryContainer = t.suave, onTertiaryContainer = t.noSuave,
+    secondary = Color(t.esquema.secondary), onSecondary = Color(t.esquema.onSecondary),
+    secondaryContainer = Color(t.esquema.secondaryContainer), onSecondaryContainer = Color(t.esquema.onSecondaryContainer),
+    tertiary = Color(t.esquema.tertiary), onTertiary = Color(t.esquema.onTertiary),
+    tertiaryContainer = Color(t.esquema.tertiaryContainer), onTertiaryContainer = Color(t.esquema.onTertiaryContainer),
     inversePrimary = t.botao,
 )
 
@@ -205,7 +189,7 @@ fun TemaOrganizador(
     val tons = tonsDe(cor, escuro, contexto, cheia)
     // O aviso de baixo (Snackbar) usa cores invertidas: a ação "Desfazer" precisa do tom do OUTRO tema, senão some no fundo claro.
     val esquema = (if (escuro) escuroDe(fundo, tons) else claroDe(tons))
-        .copy(inversePrimary = tonsDe(cor, !escuro, contexto, cheia).botao)
+        .copy(inversePrimary = tonsDe(cor, !escuro, contexto, cheia).texto)
     val view = LocalView.current
     if (!view.isInEditMode) SideEffect {
         (view.context as? Activity)?.window?.let { janela ->
@@ -215,11 +199,7 @@ fun TemaOrganizador(
             }
         }
     }
-    val texto = when {
-        escuro && tons.noBotao == Color.White -> lerp(tons.botao, Color.White, 0.4f)
-        !escuro && tons.botao.luminance() > 0.3f -> lerp(tons.botao, Color.Black, 0.45f)
-        else -> tons.botao
-    }
+    val texto = tons.texto
     androidx.compose.runtime.CompositionLocalProvider(LocalTextoDestaque provides texto) {
         MaterialTheme(colorScheme = esquema, shapes = Formas, content = content)
     }
@@ -228,16 +208,16 @@ fun TemaOrganizador(
 /** Botão cheio: a cor cheia do destaque com o texto próprio. */
 @Composable
 fun corBotao() = androidx.compose.material3.ButtonDefaults.buttonColors(
-    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    containerColor = MaterialTheme.colorScheme.primary,
+    contentColor = MaterialTheme.colorScheme.onPrimary,
 )
 
 /** Interruptor ligado na cor cheia do destaque, com a bolinha na cor do texto do botão. */
 @Composable
 fun corInterruptor() = androidx.compose.material3.SwitchDefaults.colors(
-    checkedTrackColor = MaterialTheme.colorScheme.secondaryContainer,
-    checkedThumbColor = MaterialTheme.colorScheme.onSecondaryContainer,
-    checkedIconColor = MaterialTheme.colorScheme.secondaryContainer,
+    checkedTrackColor = MaterialTheme.colorScheme.primary,
+    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+    checkedIconColor = MaterialTheme.colorScheme.primary,
 )
 
 /**
