@@ -107,7 +107,8 @@ private fun tonsDe(c: CorDestaque, escuro: Boolean, contexto: Context, cheia: Bo
         return if (cheia) Tons(cheio, Color.White, cheio, Color.White) else suaveDe(cheio, escuro)
     }
     val m = if (escuro) c.escuro else c.claro
-    return if (cheia) Tons(Color(m.botao), Color(m.noBotao), Color(m.suave), Color(m.noSuave)) else suaveDe(Color(m.botao), escuro)
+    // Cheia (como o Clássico do Ciclo Treino): a cor pura no botão e no suave. Suave: tons calculados a partir dela.
+    return if (cheia) Tons(Color(m.botao), Color(m.noBotao), Color(m.botao), Color(m.noBotao)) else suaveDe(Color(m.botao), escuro)
 }
 
 private fun escuroDe(f: FundoEscuro, t: Tons): ColorScheme {
@@ -121,7 +122,7 @@ private fun escuroDe(f: FundoEscuro, t: Tons): ColorScheme {
         surfaceVariant = Color(d.variante), outlineVariant = Color(d.variante),
         onBackground = Color(d.texto), onSurface = Color(d.texto), onSurfaceVariant = Color(d.textoVariante),
         outline = Color(0xFF8E9195),
-    ).comTons(t).comTextoClaro(t)
+    ).comTons(t)
 }
 
 /** Botão no `primary` (com o texto próprio), suave no `primaryContainer`; seleções usam o botão. */
@@ -214,24 +215,12 @@ fun TemaOrganizador(
     MaterialTheme(colorScheme = esquema, shapes = Formas, content = content)
 }
 
-/** Botão cheio: sempre a cor cheia do destaque (no escuro o primary fica mais claro, para o texto). */
+/** Botão cheio: a cor cheia do destaque com o texto próprio. */
 @Composable
 fun corBotao() = androidx.compose.material3.ButtonDefaults.buttonColors(
     containerColor = MaterialTheme.colorScheme.secondaryContainer,
     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
 )
-
-/**
- * No escuro, a cor cheia (com texto branco) fica escura demais para texto e ícone sobre o fundo.
- * O primary e o secondary, usados em texto e ícone, ganham um tom mais claro da mesma cor;
- * botão, interruptor e aba escolhida continuam na cor cheia (secondaryContainer).
- */
-private fun ColorScheme.comTextoClaro(t: Tons): ColorScheme =
-    if (t.noBotao != Color.White) this
-    else copy(
-        primary = lerp(t.botao, Color.White, 0.45f), onPrimary = lerp(t.botao, Color.Black, 0.75f),
-        secondary = lerp(t.botao, Color.White, 0.45f), onSecondary = lerp(t.botao, Color.Black, 0.75f),
-    )
 
 /** Interruptor ligado na cor cheia do destaque, com a bolinha na cor do texto do botão. */
 @Composable
