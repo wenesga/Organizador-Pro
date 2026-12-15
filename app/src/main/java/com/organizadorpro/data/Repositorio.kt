@@ -61,6 +61,7 @@ class Repositorio(private val contexto: Context) {
         })
         put("origens", JSONArray(c.origens))
         put("destino", c.destino)
+        put("destinosDasOrigens", JSONObject(c.destinosDasOrigens))
         put("automatico", c.automatico)
         put("hora", c.hora); put("minuto", c.minuto)
         put("apagarVazias", c.apagarVazias); put("notificar", c.notificar); put("incluirSubpastas", c.incluirSubpastas)
@@ -79,13 +80,14 @@ class Repositorio(private val contexto: Context) {
             categorias = cats,
             origens = j.getJSONArray("origens").strings(),
             destino = j.optString("destino"),
+            destinosDasOrigens = j.optJSONObject("destinosDasOrigens")?.let { o -> o.keys().asSequence().associateWith { o.getString(it) } }.orEmpty(),
             automatico = j.optBoolean("automatico"),
             hora = j.optInt("hora", 6), minuto = j.optInt("minuto"),
             apagarVazias = j.optBoolean("apagarVazias", true), notificar = j.optBoolean("notificar", true),
             incluirSubpastas = j.optBoolean("incluirSubpastas"),
             modoTema = runCatching { ModoTema.valueOf(j.optString("modoTema")) }.getOrDefault(ModoTema.SISTEMA),
             corDestaque = j.optString("corDestaque").let { nome ->
-                val atual = when (nome) { "AMBAR" -> "LARANJA"; "VERMELHO" -> "CINZA"; "CIANO" -> "TURQUESA"; else -> nome }
+                val atual = when (nome) { "AMBAR", "LARANJA" -> "MARROM"; "VERMELHO" -> "CINZA"; "CIANO" -> "TURQUESA"; else -> nome }
                 runCatching { CorDestaque.valueOf(atual) }.getOrDefault(CorDestaque.AZUL)
             },
             corCheia = j.optBoolean("corCheia", true),

@@ -27,7 +27,7 @@ class Organizador(private val contexto: Context) {
 
         for (caminho in config.origens) {
             val origem = File(caminho)
-            val destino = if (config.destino.isBlank()) origem else File(config.destino)
+            val destino = config.destinoDe(caminho)
             if (!origem.isDirectory) continue
             // Pastas das categorias ficam de fora da busca, para não mexer no que já foi organizado.
             val protegidas = nomesCategorias.map { File(destino, it).canonicalPath }.toSet() + destino.canonicalPath

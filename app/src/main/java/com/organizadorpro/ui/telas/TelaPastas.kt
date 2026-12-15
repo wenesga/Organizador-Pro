@@ -64,7 +64,23 @@ private enum class Escolha { ORIGEM, DESTINO }
 fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, abrirConfig: () -> Unit = {}) {
     var escolha by rememberSaveable { mutableStateOf<Escolha?>(null) }
     var removerPasta by remember { mutableStateOf<String?>(null) }
+    // Origem cujo destino próprio está sendo escolhido.
+    var origemDoDestino by rememberSaveable { mutableStateOf<String?>(null) }
+    // Destino a remover: "" é o destino geral; um caminho é o destino próprio daquela origem.
+    var removerDestino by remember { mutableStateOf<String?>(null) }
     val transparente = ListItemDefaults.colors(containerColor = Color.Transparent)
+    removerDestino?.let { o ->
+        CaixaDialogo(
+            titulo = "Remover destino?",
+            aoFechar = { removerDestino = null },
+            textoAcao = "Remover",
+            destrutivo = true,
+            aoConfirmar = {
+                if (o.isEmpty()) vm.definirDestino("") else vm.definirDestinoDaOrigem(o, "")
+                removerDestino = null
+            },
+        ) { TextoDaCaixa(if (o.isEmpty()) "Usar a mesma pasta?" else "Usar o destino geral em ${File(o).name}?") }
+    }
     removerPasta?.let { p ->
         CaixaDialogo(
             titulo = "Remover?",
@@ -94,14 +110,26 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, ab
             Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
                 c.origens.forEachIndexed { i, p ->
                     if (i > 0) HorizontalDivider()
+                    // Tocar na origem escolhe um destino só dela; com destino próprio, a linha mostra para onde vai.
+                    val proprio = c.destinosDasOrigens[p]
                     ListItem(
+                        modifier = Modifier.clickable(enabled = permissao) { origemDoDestino = p },
                         leadingContent = { Icon(if (p == PASTA_DOWNLOAD) Icons.Outlined.Download else Icons.Outlined.Folder, contentDescription = null) },
                         headlineContent = { Text(File(p).name) },
-                        supportingContent = if (caminhoCurto(p) == File(p).name) null else { { Text(caminhoCurto(p)) } },
+                        supportingContent = when {
+                            proprio != null -> { { Text("Para ${caminhoCurto(proprio)}", color = MaterialTheme.colorScheme.primary) } }
+                            caminhoCurto(p) == File(p).name -> null
+                            else -> { { Text(caminhoCurto(p)) } }
+                        },
                         // Lixeira cinza e discreta; abre a confirmação "Remover?". Com uma origem só, não dá para remover.
-                        trailingContent = if (c.origens.size > 1) {
-                            { IconButton(onClick = { removerPasta = p }) {
-                                Icon(androidx.compose.material.icons.Icons.Outlined.Delete, contentDescription = "Remover", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        trailingContent = if (proprio != null || c.origens.size > 1) {
+                            { Row {
+                                if (proprio != null) IconButton(onClick = { removerDestino = p }) {
+                                    Icon(Icons.Outlined.Close, contentDescription = "Remover destino", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                if (c.origens.size > 1) IconButton(onClick = { removerPasta = p }) {
+                                    Icon(androidx.compose.material.icons.Icons.Outlined.Delete, contentDescription = "Remover", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                             } }
                         } else null,
                         colors = transparente,
@@ -126,8 +154,8 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, ab
                     headlineContent = { Text(if (c.destino.isBlank()) "Mesma pasta" else File(c.destino).name) },
                     supportingContent = if (c.destino.isBlank()) null else { { Text(caminhoCurto(c.destino)) } },
                     trailingContent = {
-                        if (c.destino.isNotBlank()) IconButton(onClick = { vm.definirDestino("") }) {
-                            Icon(Icons.Outlined.Close, contentDescription = "Usar a mesma pasta")
+                        if (c.destino.isNotBlank()) IconButton(onClick = { removerDestino = "" }) {
+                            Icon(Icons.Outlined.Close, contentDescription = "Remover destino", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     },
                     colors = transparente,
@@ -173,6 +201,16 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, ab
         ) { p ->
             if (e == Escolha.ORIGEM) vm.adicionarOrigem(p) else vm.definirDestino(p)
             escolha = null
+        }
+    }
+    origemDoDestino?.let { o ->
+        SeletorPasta(
+            titulo = "Destino de ${File(o).name}",
+            fechar = { origemDoDestino = null },
+            criar = true,
+        ) { p ->
+            vm.definirDestinoDaOrigem(o, if (p == o) "" else p)
+            origemDoDestino = null
         }
     }
 }

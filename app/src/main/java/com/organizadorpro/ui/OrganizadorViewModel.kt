@@ -217,7 +217,7 @@ class OrganizadorViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val c = repo.config()
             _espaco.value = withContext(Dispatchers.IO) {
-                val destinos = if (c.destino.isBlank()) c.origens else listOf(c.destino)
+                val destinos = c.origens.map { c.destinoDe(it).absolutePath }.distinct()
                 (c.categorias.map { it.nome } + NOME_OUTROS).associateWith { nome ->
                     destinos.sumOf { d -> File(d, nome).listFiles()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L }
                 }
@@ -246,8 +246,14 @@ class OrganizadorViewModel(app: Application) : AndroidViewModel(app) {
     fun adicionarOrigem(caminho: String) = alterar("Pasta adicionada") {
         if (caminho in it.origens) it else it.copy(origens = it.origens + caminho)
     }
-    fun removerOrigem(caminho: String) = alterar("Pasta removida") { it.copy(origens = it.origens - caminho) }
+    fun removerOrigem(caminho: String) = alterar("Pasta removida") {
+        it.copy(origens = it.origens - caminho, destinosDasOrigens = it.destinosDasOrigens - caminho)
+    }
     fun definirDestino(caminho: String) = alterar { it.copy(destino = caminho) }
+    /** Destino próprio de uma origem; vazio volta para o destino geral. */
+    fun definirDestinoDaOrigem(origem: String, caminho: String) = alterar {
+        it.copy(destinosDasOrigens = if (caminho.isBlank()) it.destinosDasOrigens - origem else it.destinosDasOrigens + (origem to caminho))
+    }
 
     fun salvarCategoria(c: Categoria) = alterar("Categoria salva") { conf ->
         val lista = conf.categorias

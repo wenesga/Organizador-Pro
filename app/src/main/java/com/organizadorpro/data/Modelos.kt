@@ -26,7 +26,14 @@ data class Configuracao(
     val fundoEscuro: FundoEscuro = FundoEscuro.MARINHO,
     /** Cor de destaque cheia (padrão) ou suave, no estilo do Material 3. */
     val corCheia: Boolean = true,
-)
+    /** Destino próprio de cada origem (ex.: mídia do WhatsApp para o Download); sem entrada, vale o [destino]. */
+    val destinosDasOrigens: Map<String, String> = emptyMap(),
+) {
+    /** Pasta onde ficam as subpastas das categorias de [origem]. */
+    fun destinoDe(origem: String): java.io.File = java.io.File(
+        destinosDasOrigens[origem]?.takeIf { it.isNotBlank() } ?: destino.ifBlank { origem },
+    )
+}
 
 enum class ModoTema(val rotulo: String) { SISTEMA("Sistema"), CLARO("Claro"), ESCURO("Escuro") }
 
@@ -42,7 +49,7 @@ enum class CorDestaque(val rotulo: String, val claro: Tom, val escuro: Tom) {
     VERDE("Verde", cheio(0xFF0E9F6E), cheio(0xFF0E9F6E)),
     ROXO("Roxo", cheio(0xFF8E6BD6), cheio(0xFF8E6BD6)),
     TURQUESA("Turquesa", cheio(0xFF1F8F85), cheio(0xFF1F8F85)),
-    LARANJA("Laranja", cheio(0xFFD9803A), cheio(0xFFD9803A)),
+    MARROM("Marrom", cheio(0xFF7A644F), cheio(0xFF7A644F)),
 }
 
 /** Cor cheia (como no Leitor de PDF): botão e suave no mesmo tom, texto branco. */

@@ -28,7 +28,7 @@ fun tituloDaOrigem(caminho: String): String {
 fun origensOrganizadas(c: Configuracao): List<OrigemOrganizada> {
     val nomes = c.categorias.map { it.nome } + NOME_OUTROS
     return c.origens.mapNotNull { origem ->
-        val destino = if (c.destino.isBlank()) File(origem) else File(c.destino)
+        val destino = c.destinoDe(origem)
         val pastas = nomes.mapNotNull { nome ->
             val pasta = File(destino, nome)
             val arquivos = pasta.listFiles()?.filter { it.isFile }.orEmpty()
@@ -38,7 +38,7 @@ fun origensOrganizadas(c: Configuracao): List<OrigemOrganizada> {
             }
         }
         if (pastas.isEmpty()) null
-        else OrigemOrganizada(if (c.destino.isBlank()) tituloDaOrigem(origem) else "Destino (${destino.name})", origem, pastas)
+        else OrigemOrganizada(if (destino == File(origem)) tituloDaOrigem(origem) else "Destino (${destino.name})", origem, pastas)
     }.distinctBy { it.titulo }
 }
 
