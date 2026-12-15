@@ -9,7 +9,7 @@ class TonsMaterialTest {
     /** Cores de origem de `CorDestaque` (o arquivo de dados mexe no armazenamento e não carrega fora do Android). */
     private val cores = listOf(
         "Azul-aço" to 0xFF3F6383, "Índigo" to 0xFF5C6BC0, "Turquesa" to 0xFF1F8F85,
-        "Verde" to 0xFF257E5E, "Sálvia" to 0xFF6B8F71, "Marrom" to 0xFF8C6446, "Cinza" to 0xFF50545E,
+        "Vinho" to 0xFFA9445A, "Sálvia" to 0xFF6B8F71, "Marrom" to 0xFF8C6446, "Cinza" to 0xFF50545E,
     )
 
     /** Cartões mais claros de cada tema: o pior caso para o texto em destaque. */

@@ -49,7 +49,7 @@ enum class CorDestaque(val rotulo: String, val origem: Long) {
     AZUL_ACO("Azul-aço", 0xFF3F6383),
     INDIGO("Índigo", 0xFF5C6BC0),
     TURQUESA("Turquesa", 0xFF1F8F85),
-    VERDE("Verde", 0xFF257E5E),
+    VINHO("Vinho", 0xFFA9445A),
     SALVIA("Sálvia", 0xFF6B8F71),
     MARROM("Marrom", 0xFF8C6446),
     CINZA("Cinza", 0xFF50545E),
