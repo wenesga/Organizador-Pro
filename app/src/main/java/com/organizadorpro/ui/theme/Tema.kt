@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -212,7 +213,10 @@ fun TemaOrganizador(
             }
         }
     }
-    MaterialTheme(colorScheme = esquema, shapes = Formas, content = content)
+    val texto = if (escuro && tons.noBotao == Color.White) lerp(tons.botao, Color.White, 0.4f) else tons.botao
+    androidx.compose.runtime.CompositionLocalProvider(LocalTextoDestaque provides texto) {
+        MaterialTheme(colorScheme = esquema, shapes = Formas, content = content)
+    }
 }
 
 /** Botão cheio: a cor cheia do destaque com o texto próprio. */
@@ -229,3 +233,13 @@ fun corInterruptor() = androidx.compose.material3.SwitchDefaults.colors(
     checkedThumbColor = MaterialTheme.colorScheme.onSecondaryContainer,
     checkedIconColor = MaterialTheme.colorScheme.secondaryContainer,
 )
+
+/**
+ * Cor do texto e do ícone em destaque. Na Cheia, no escuro, a cor pura fica apagada sobre o fundo,
+ * então o texto usa um tom mais claro da mesma cor; botão, opção escolhida e interruptor continuam na cor pura.
+ */
+private val LocalTextoDestaque = androidx.compose.runtime.staticCompositionLocalOf { Color.Unspecified }
+
+@Composable
+@ReadOnlyComposable
+fun textoDestaque(): Color = LocalTextoDestaque.current.takeOrElse { MaterialTheme.colorScheme.primary }

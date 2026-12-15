@@ -94,8 +94,8 @@ internal fun SeletorPasta(titulo: String, fechar: () -> Unit, criar: Boolean = f
                     if (criar) item {
                         ListItem(
                             modifier = Modifier.clickable { nova = true },
-                            leadingContent = { Icon(Icons.Outlined.CreateNewFolder, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                            headlineContent = { Text("Nova pasta", color = MaterialTheme.colorScheme.primary) },
+                            leadingContent = { Icon(Icons.Outlined.CreateNewFolder, contentDescription = null, tint = com.organizadorpro.ui.theme.textoDestaque()) },
+                            headlineContent = { Text("Nova pasta", color = com.organizadorpro.ui.theme.textoDestaque()) },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         )
                     }

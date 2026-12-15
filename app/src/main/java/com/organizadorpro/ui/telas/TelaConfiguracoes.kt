@@ -162,6 +162,7 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
                     androidx.compose.material3.Button(
                         onClick = { exportar.launch("organizador-pro.json") },
                         modifier = Modifier.weight(1f).height(48.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Espaco.g),
                         shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
                         colors = com.organizadorpro.ui.theme.corBotao(),
                     ) {
@@ -172,6 +173,7 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
                     androidx.compose.material3.Button(
                         onClick = { importar.launch(arrayOf("application/json", "text/*", "application/octet-stream")) },
                         modifier = Modifier.weight(1f).height(48.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Espaco.g),
                         shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
                         colors = androidx.compose.material3.ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primaryContainer,

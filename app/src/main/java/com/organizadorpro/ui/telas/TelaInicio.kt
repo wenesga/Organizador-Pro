@@ -147,7 +147,7 @@ fun TelaInicio(
                         Text(
                             "Todo dia às %02d:%02d".format(c.hora, c.minuto),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = com.organizadorpro.ui.theme.textoDestaque(),
                             modifier = Modifier.clickable { escolherHora = true }.padding(top = 2.dp),
                         )
                     }
@@ -184,7 +184,7 @@ fun TelaInicio(
                             Text(
                                 if (qtd == 1) "1 arquivo" else "$qtd arquivos",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = if (qtd > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (qtd > 0) com.organizadorpro.ui.theme.textoDestaque() else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }

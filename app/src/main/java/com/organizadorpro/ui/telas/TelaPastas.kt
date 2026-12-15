@@ -165,7 +165,7 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, ab
                         leadingContent = { com.organizadorpro.ui.IconeDaPasta(p) },
                         headlineContent = { Text(File(p).name) },
                         supportingContent = when {
-                            resumo.isNotEmpty() -> { { Text(resumo, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) } }
+                            resumo.isNotEmpty() -> { { Text(resumo, color = com.organizadorpro.ui.theme.textoDestaque(), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) } }
                             caminhoCurto(p) == File(p).name -> null
                             else -> { { Text(caminhoCurto(p)) } }
                         },
@@ -199,7 +199,7 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, ab
                                 overlineContent = { Text("Destino") },
                                 leadingContent = { Icon(Icons.Outlined.DriveFileMove, contentDescription = null) },
                                 headlineContent = {
-                                    Text(if (proprio == null) "Mesma pasta" else caminhoCurto(proprio), color = if (proprio == null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary)
+                                    Text(if (proprio == null) "Mesma pasta" else caminhoCurto(proprio), color = if (proprio == null) MaterialTheme.colorScheme.onSurface else com.organizadorpro.ui.theme.textoDestaque())
                                 },
                                 // A lixeira do destino só aparece quando ele é outra pasta; remover volta para a mesma pasta.
                                 trailingContent = if (proprio != null) {
@@ -218,7 +218,7 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, ab
                                 headlineContent = {
                                     Text(
                                         if (tipos == null) "Todos" else nomesDosTipos(c, tipos),
-                                        color = if (tipos == null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
+                                        color = if (tipos == null) MaterialTheme.colorScheme.onSurface else com.organizadorpro.ui.theme.textoDestaque(),
                                     )
                                 },
                                 colors = transparente,
@@ -229,8 +229,8 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, ab
                 }
                 ListItem(
                     modifier = Modifier.clickable(enabled = permissao) { escolhendoOrigem = true },
-                    leadingContent = { Icon(Icons.Outlined.CreateNewFolder, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                    headlineContent = { Text("Adicionar pasta", color = MaterialTheme.colorScheme.primary) },
+                    leadingContent = { Icon(Icons.Outlined.CreateNewFolder, contentDescription = null, tint = com.organizadorpro.ui.theme.textoDestaque()) },
+                    headlineContent = { Text("Adicionar pasta", color = com.organizadorpro.ui.theme.textoDestaque()) },
                     colors = transparente,
                 )
             }
