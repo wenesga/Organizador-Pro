@@ -106,11 +106,13 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
                         Spacer(Modifier.height(Espaco.g))
                         Text("Fundo escuro · " + c.fundoEscuro.rotulo, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(Espaco.m))
+                        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val lado = tamanhoBolinha(maxWidth, FundoEscuro.entries.size)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             FundoEscuro.entries.forEach { f ->
                                 val marcado = c.fundoEscuro == f
                                 Box(
-                                    Modifier.size(40.dp).clip(CircleShape).background(Color(f.cor))
+                                    Modifier.size(lado).clip(CircleShape).background(Color(f.cor))
                                         .border(if (marcado) 3.dp else 1.dp,
                                             if (marcado) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
                                             CircleShape)
@@ -119,17 +121,20 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
                                 )
                             }
                         }
+                        }
                     }
                     Spacer(Modifier.height(Espaco.g))
                     com.organizadorpro.ui.Divisor()
                     Spacer(Modifier.height(Espaco.g))
                     Text("Destaque · " + c.corDestaque.rotulo, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(Espaco.m))
+                    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val lado = tamanhoBolinha(maxWidth, cores.size)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         cores.forEach { cor ->
                             val marcada = c.corDestaque == cor
                             Box(
-                                Modifier.size(40.dp).clip(CircleShape)
+                                Modifier.size(lado).clip(CircleShape)
                                     .background(amostraDe(cor, escuro, contexto, c.corCheia))
                                     .then(if (marcada) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
                                     .clickable(role = Role.RadioButton) { vm.definirCorDestaque(cor) }
@@ -139,6 +144,7 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
                                 if (cor == CorDestaque.AUTOMATICA) Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = sobre)
                             }
                         }
+                    }
                     }
                     Spacer(Modifier.height(Espaco.g))
                     com.organizadorpro.ui.Segmentado(listOf(true to "Cheia", false to "Suave"), c.corCheia) { vm.definirCorCheia(it) }
@@ -189,3 +195,7 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
         }
     }
 }
+
+/** Bolinha de 40 dp; com muitas cores, encolhe para caber na linha com folga mínima de 6 dp. */
+private fun tamanhoBolinha(largura: androidx.compose.ui.unit.Dp, quantidade: Int) =
+    minOf(40.dp, (largura - 6.dp * (quantidade - 1)) / quantidade)

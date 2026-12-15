@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
             val config by vm.config.collectAsStateWithLifecycle()
             TemaOrganizador(
                 modo = config?.modoTema ?: ModoTema.SISTEMA,
-                cor = config?.corDestaque ?: CorDestaque.AZUL,
+                cor = config?.corDestaque ?: CorDestaque.AZUL_ACO,
                 cheia = config?.corCheia ?: true,
                 fundo = config?.fundoEscuro ?: com.organizadorpro.data.FundoEscuro.MARINHO,
             ) { App(vm) }

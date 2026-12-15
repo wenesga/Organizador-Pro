@@ -94,7 +94,7 @@ private fun fundoDe(f: FundoEscuro) = when (f) {
 private fun tonsDe(c: CorDestaque, escuro: Boolean, contexto: Context, cheia: Boolean = true): Tons {
     val origem = if (c == CorDestaque.AUTOMATICA && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
         contexto.getColor(android.R.color.system_accent1_600)
-    else c.claro.botao.toInt()
+    else c.origem.toInt()
     return tonsMaterial(origem, escuro, cheia)
 }
 
@@ -176,7 +176,7 @@ fun corCategoria(indice: Int): Pair<Color, Color> {
 fun TemaOrganizador(
     cheia: Boolean = true,
     modo: ModoTema = ModoTema.SISTEMA,
-    cor: CorDestaque = CorDestaque.AZUL,
+    cor: CorDestaque = CorDestaque.AZUL_ACO,
     fundo: FundoEscuro = FundoEscuro.MARINHO,
     content: @Composable () -> Unit,
 ) {
