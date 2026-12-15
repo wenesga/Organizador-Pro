@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -92,13 +93,13 @@ private fun fundoDe(f: FundoEscuro) = when (f) {
 /** Tons de uma cor no tema atual: botão, texto no botão, suave e texto no suave. A Automática vem do papel de parede. */
 private class Tons(val botao: Color, val noBotao: Color, val suave: Color, val noSuave: Color)
 
-/** Estilo suave (Material 3): botão em tom firme e fundo leve com pouca saturação, derivados da cor cheia. */
+/** Estilo suave (Material You): tons claros da cor cheia, com texto escuro da mesma cor no claro e no escuro. */
 private fun suaveDe(cor: Color, escuro: Boolean): Tons = if (escuro) Tons(
     botao = lerp(cor, Color.White, 0.55f), noBotao = lerp(cor, Color.Black, 0.8f),
     suave = lerp(Color(0xFF14161A), cor, 0.35f), noSuave = lerp(cor, Color.White, 0.8f),
 ) else Tons(
-    botao = lerp(cor, Color.Black, 0.25f), noBotao = Color.White,
-    suave = lerp(Color.White, cor, 0.18f), noSuave = lerp(cor, Color.Black, 0.75f),
+    botao = lerp(cor, Color.White, 0.55f), noBotao = lerp(cor, Color.Black, 0.8f),
+    suave = lerp(Color.White, cor, 0.18f), noSuave = lerp(cor, Color.Black, 0.60f),
 )
 
 private fun tonsDe(c: CorDestaque, escuro: Boolean, contexto: Context, cheia: Boolean = true): Tons {
@@ -213,7 +214,11 @@ fun TemaOrganizador(
             }
         }
     }
-    val texto = if (escuro && tons.noBotao == Color.White) lerp(tons.botao, Color.White, 0.4f) else tons.botao
+    val texto = when {
+        escuro && tons.noBotao == Color.White -> lerp(tons.botao, Color.White, 0.4f)
+        !escuro && tons.botao.luminance() > 0.5f -> lerp(tons.botao, tons.noBotao, 0.7f)
+        else -> tons.botao
+    }
     androidx.compose.runtime.CompositionLocalProvider(LocalTextoDestaque provides texto) {
         MaterialTheme(colorScheme = esquema, shapes = Formas, content = content)
     }
