@@ -157,7 +157,10 @@ fun TelaInicio(
         }
         // Arquivos soltos em cada origem: mostra o que o Organizar vai mover.
         item(span = { GridItemSpan(maxLineSpan) }) {
-            val soltos by androidx.compose.runtime.produceState(emptyList<Pair<String, Int>>(), c, resultado) {
+            // Conta de novo sempre que o app volta para a frente (arquivo baixado com o app aberto).
+            var voltas by remember { mutableStateOf(0) }
+            androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { voltas++; onPauseOrDispose { } }
+            val soltos by androidx.compose.runtime.produceState(emptyList<Pair<String, Int>>(), c, resultado, voltas) {
                 value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     c.origens.map { o ->
                         val tipos = c.tiposDe(o)

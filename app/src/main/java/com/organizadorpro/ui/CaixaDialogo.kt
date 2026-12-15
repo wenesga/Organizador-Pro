@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -152,7 +153,9 @@ fun CaixaDialogo(
                     shape = RoundedCornerShape(28.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ) {
-                    Column(Modifier.padding(Espaco.gg), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.padding(start = Espaco.gg, end = Espaco.gg, bottom = Espaco.gg), horizontalAlignment = Alignment.CenterHorizontally) {
+                        // Alça: mostra que a caixa fecha arrastando para baixo.
+                        Box(Modifier.padding(top = Espaco.g, bottom = Espaco.p).width(32.dp).height(4.dp).background(MaterialTheme.colorScheme.onSurfaceVariant, RoundedCornerShape(2.dp)))
                         Text(
                             titulo, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth().padding(top = Espaco.m, bottom = Espaco.g),

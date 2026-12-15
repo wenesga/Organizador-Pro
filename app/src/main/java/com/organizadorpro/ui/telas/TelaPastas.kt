@@ -219,7 +219,6 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, ab
                                     Text(
                                         if (tipos == null) "Todos" else nomesDosTipos(c, tipos),
                                         color = if (tipos == null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
-                                        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                     )
                                 },
                                 colors = transparente,

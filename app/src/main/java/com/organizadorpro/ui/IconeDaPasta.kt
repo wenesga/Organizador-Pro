@@ -10,7 +10,7 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.LibraryMusic
-import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.PermMedia
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -36,7 +36,7 @@ private fun appDaPasta(caminho: String): String? {
 /** Ícone pelo nome das pastas de sempre do Android. */
 private fun iconeDaPasta(caminho: String): ImageVector = when (File(caminho).name.lowercase()) {
     "download" -> Icons.Outlined.Download
-    "dcim" -> Icons.Outlined.PhotoLibrary
+    "dcim" -> Icons.Outlined.PermMedia
     "pictures" -> Icons.Outlined.Image
     "movies" -> Icons.Outlined.VideoLibrary
     "music" -> Icons.Outlined.LibraryMusic

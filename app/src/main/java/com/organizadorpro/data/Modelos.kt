@@ -45,20 +45,29 @@ enum class ModoTema(val rotulo: String) { SISTEMA("Sistema"), CLARO("Claro"), ES
 /** Tons de uma cor em um tema: botão, texto no botão, suave e texto no suave (ARGB). */
 class Tom(val botao: Long, val noBotao: Long, val suave: Long, val noSuave: Long)
 
-/** Cada destaque tem dois tons por tema: o botão (primary) e o suave (primaryContainer), com texto próprio em cada um. */
+/** Cor de destaque, as mesmas do Lê Pra Mim: cores cheias com texto branco; o suave sai da mesma cor. */
 enum class CorDestaque(val rotulo: String, val claro: Tom, val escuro: Tom) {
     /** Android 12+: cor do papel de parede; os valores são só reserva. */
-    AUTOMATICA("Automática", cheio(0xFF50545E), cheio(0xFF50545E)),
-    CINZA("Cinza", cheio(0xFF50545E), Tom(0xFFB4B7BD, 0xFF1B1C1F, 0xFFB4B7BD, 0xFF1B1C1F)),
-    AZUL("Azul", cheio(0xFF3D7FEF), cheio(0xFF2F6FEB)),
-    VERDE("Verde", cheio(0xFF0E9F6E), cheio(0xFF0E9F6E)),
-    ROXO("Roxo", cheio(0xFF8E6BD6), cheio(0xFF8E6BD6)),
-    TURQUESA("Turquesa", cheio(0xFF1F8F85), cheio(0xFF1F8F85)),
-    MARROM("Marrom", cheio(0xFF7A644F), cheio(0xFF7A644F)),
+    AUTOMATICA("Automática", cheio(0xFF50545E, false), cheio(0xFF50545E, true)),
+    AZUL("Azul", cheio(0xFF3D7FEF, false), cheio(0xFF2F6FEB, true)),
+    INDIGO("Índigo", cheio(0xFF5C6BC0, false), cheio(0xFF5F66A6, true)),
+    TURQUESA("Turquesa", cheio(0xFF1F8F85, false), cheio(0xFF1F8F85, true)),
+    MARROM("Marrom", cheio(0xFF8C6446, false), cheio(0xFF8B7263, true)),
+    VINHO("Vinho", cheio(0xFFA9445A, false), cheio(0xFFA9445A, true)),
+    CINZA("Cinza", cheio(0xFF50545E, false), Tom(0xFFB4B7BD, 0xFF1B1C1F, mistura(0xFFB4B7BD, 0xFF0F0F0F, 0.70f), 0xFFE3E5E8)),
 }
 
-/** Cor cheia (como no Leitor de PDF): botão e suave no mesmo tom, texto branco. */
-private fun cheio(c: Long) = Tom(c, 0xFFFFFFFF, c, 0xFFFFFFFF)
+/** Cor cheia: botão na própria cor e texto branco; o suave é a cor misturada ao branco (claro) ou ao quase preto (escuro). */
+private fun cheio(c: Long, escuro: Boolean): Tom =
+    if (escuro) Tom(c, 0xFFFFFFFF, mistura(c, 0xFF0F0F0F, 0.60f), mistura(c, 0xFFFFFFFF, 0.80f))
+    else Tom(c, 0xFFFFFFFF, mistura(c, 0xFFFFFFFF, 0.85f), mistura(c, 0xFF000000, 0.65f))
+
+/** Mistura de duas cores ARGB: [t] = 0 dá [a], 1 dá [b]. */
+private fun mistura(a: Long, b: Long, t: Float): Long {
+    fun canal(x: Long, s: Int) = ((x shr s) and 0xFF).toFloat()
+    fun m(s: Int) = (canal(a, s) + (canal(b, s) - canal(a, s)) * t).toLong().coerceIn(0, 255) shl s
+    return 0xFF000000 or m(16) or m(8) or m(0)
+}
 
 /** Fundo do tema escuro; [cor] é o ARGB. */
 enum class FundoEscuro(val rotulo: String, val cor: Long) {
