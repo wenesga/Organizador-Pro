@@ -166,7 +166,7 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, ab
                         leadingContent = { com.organizadorpro.ui.IconeDaPasta(p) },
                         headlineContent = { Text(File(p).name) },
                         supportingContent = when {
-                            resumo.isNotEmpty() -> { { Text(resumo, color = com.organizadorpro.ui.theme.textoDestaque(), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) } }
+                            resumo.isNotEmpty() -> { { Text(resumo, color = com.wenes.tema.textoDestaque(), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) } }
                             caminhoCurto(p) == File(p).name -> null
                             else -> { { Text(caminhoCurto(p)) } }
                         },
@@ -200,7 +200,7 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, ab
                                 overlineContent = { Text("Destino") },
                                 leadingContent = { Icon(Icons.Outlined.DriveFileMove, contentDescription = null) },
                                 headlineContent = {
-                                    Text(if (proprio == null) "Mesma pasta" else caminhoCurto(proprio), color = if (proprio == null) MaterialTheme.colorScheme.onSurface else com.organizadorpro.ui.theme.textoDestaque())
+                                    Text(if (proprio == null) "Mesma pasta" else caminhoCurto(proprio), color = if (proprio == null) MaterialTheme.colorScheme.onSurface else com.wenes.tema.textoDestaque())
                                 },
                                 // A lixeira do destino só aparece quando ele é outra pasta; remover volta para a mesma pasta.
                                 trailingContent = if (proprio != null) {
@@ -219,7 +219,7 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, ab
                                 headlineContent = {
                                     Text(
                                         if (tipos == null) "Todos" else nomesDosTipos(c, tipos),
-                                        color = if (tipos == null) MaterialTheme.colorScheme.onSurface else com.organizadorpro.ui.theme.textoDestaque(),
+                                        color = if (tipos == null) MaterialTheme.colorScheme.onSurface else com.wenes.tema.textoDestaque(),
                                     )
                                 },
                                 colors = transparente,
@@ -230,8 +230,8 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, ab
                 }
                 ListItem(
                     modifier = Modifier.clickable(enabled = permissao) { escolhendoOrigem = true },
-                    leadingContent = { Icon(Icons.Outlined.CreateNewFolder, contentDescription = null, tint = com.organizadorpro.ui.theme.textoDestaque()) },
-                    headlineContent = { Text("Adicionar pasta", color = com.organizadorpro.ui.theme.textoDestaque()) },
+                    leadingContent = { Icon(Icons.Outlined.CreateNewFolder, contentDescription = null, tint = com.wenes.tema.textoDestaque()) },
+                    headlineContent = { Text("Adicionar pasta", color = com.wenes.tema.textoDestaque()) },
                     colors = transparente,
                 )
             }
@@ -244,7 +244,7 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, ab
                     modifier = Modifier.clickable { vm.definirIncluirSubpastas(!c.incluirSubpastas) },
                     leadingContent = { Icon(Icons.Outlined.AccountTree, contentDescription = null) },
                     headlineContent = { Text("Incluir subpastas") },
-                    trailingContent = { Switch(checked = c.incluirSubpastas, onCheckedChange = vm::definirIncluirSubpastas, colors = com.organizadorpro.ui.theme.corInterruptor()) },
+                    trailingContent = { Switch(checked = c.incluirSubpastas, onCheckedChange = vm::definirIncluirSubpastas, colors = com.wenes.tema.corInterruptor()) },
                     colors = transparente,
                 )
                 HorizontalDivider()
@@ -252,7 +252,7 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, ab
                     modifier = Modifier.clickable { vm.definirApagarVazias(!c.apagarVazias) },
                     leadingContent = { Icon(Icons.Outlined.DeleteSweep, contentDescription = null) },
                     headlineContent = { Text("Apagar pastas vazias") },
-                    trailingContent = { Switch(checked = c.apagarVazias, onCheckedChange = vm::definirApagarVazias, colors = com.organizadorpro.ui.theme.corInterruptor()) },
+                    trailingContent = { Switch(checked = c.apagarVazias, onCheckedChange = vm::definirApagarVazias, colors = com.wenes.tema.corInterruptor()) },
                     colors = transparente,
                 )
                 HorizontalDivider()
@@ -260,7 +260,7 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, ab
                     modifier = Modifier.clickable { vm.definirNotificar(!c.notificar) },
                     leadingContent = { Icon(Icons.Outlined.Notifications, contentDescription = null) },
                     headlineContent = { Text("Notificar ao terminar") },
-                    trailingContent = { Switch(checked = c.notificar, onCheckedChange = vm::definirNotificar, colors = com.organizadorpro.ui.theme.corInterruptor()) },
+                    trailingContent = { Switch(checked = c.notificar, onCheckedChange = vm::definirNotificar, colors = com.wenes.tema.corInterruptor()) },
                     colors = transparente,
                 )
             }

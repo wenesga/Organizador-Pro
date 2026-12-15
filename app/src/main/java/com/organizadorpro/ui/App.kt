@@ -132,7 +132,7 @@ fun App(vm: OrganizadorViewModel = viewModel()) {
                         onClick = { mudar(a) },
                         icon = { Icon(if (aba == a) a.cheio else a.vazio, contentDescription = null) },
                         label = { Text(a.rotulo) },
-                        colors = androidx.compose.material3.NavigationBarItemDefaults.colors(selectedTextColor = com.organizadorpro.ui.theme.textoDestaque()),
+                        colors = androidx.compose.material3.NavigationBarItemDefaults.colors(selectedTextColor = com.wenes.tema.textoDestaque()),
                     )
                 }
             }

@@ -60,7 +60,7 @@ import com.organizadorpro.data.FundoEscuro
 import com.organizadorpro.data.ModoTema
 import com.organizadorpro.ui.OrganizadorViewModel
 import com.organizadorpro.ui.theme.Espaco
-import com.organizadorpro.ui.theme.amostraDe
+import com.wenes.tema.amostraDe
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -170,7 +170,7 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
                         modifier = Modifier.weight(1f).height(48.dp),
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Espaco.g),
                         shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
-                        colors = com.organizadorpro.ui.theme.corBotao(),
+                        colors = com.wenes.tema.corBotao(),
                     ) {
                         Icon(androidx.compose.material.icons.Icons.Outlined.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(Espaco.m))

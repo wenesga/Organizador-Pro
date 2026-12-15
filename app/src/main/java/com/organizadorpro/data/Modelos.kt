@@ -40,26 +40,10 @@ data class Configuracao(
     )
 }
 
-enum class ModoTema(val rotulo: String) { SISTEMA("Sistema"), CLARO("Claro"), ESCURO("Escuro") }
-
-/** Cor de destaque: só a cor de origem; os tons saem do Material 3 (`TonsMaterial.kt`). */
-enum class CorDestaque(val rotulo: String, val origem: Long) {
-    /** Android 12+: cor do papel de parede; o valor é só reserva. */
-    AUTOMATICA("Automática", 0xFF50545E),
-    AZUL_ACO("Azul-aço", 0xFF3F6383),
-    INDIGO("Índigo", 0xFF5C6BC0),
-    TURQUESA("Turquesa", 0xFF1F8F85),
-    VINHO("Vinho", 0xFFA9445A),
-    SALVIA("Sálvia", 0xFF6B8F71),
-    MARROM("Marrom", 0xFF8C6446),
-    CINZA("Cinza", 0xFF50545E),
-}
-
-/** Fundo do tema escuro; [cor] é o ARGB. */
-enum class FundoEscuro(val rotulo: String, val cor: Long) {
-    PRETO("Preto", 0xFF000000), ARDOSIA("Ardósia", 0xFF303642), MARINHO("Marinho", 0xFF171A26),
-    VINHO("Vinho", 0xFF1A1113), GRAFITE("Grafite", 0xFF121416), VERDE("Verde", 0xFF0B1512), ROXO("Roxo", 0xFF14101D),
-}
+/** Tipos do tema vêm do módulo compartilhado `Tema-Padrao` (com.wenes.tema). */
+typealias ModoTema = com.wenes.tema.ModoTema
+typealias CorDestaque = com.wenes.tema.CorDestaque
+typealias FundoEscuro = com.wenes.tema.FundoEscuro
 
 /** Arquivo movido na última organização: o nome que ficou e a pasta onde está. */
 data class ArquivoMovido(val nome: String, val pasta: String)

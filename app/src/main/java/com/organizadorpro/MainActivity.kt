@@ -11,7 +11,7 @@ import com.organizadorpro.data.CorDestaque
 import com.organizadorpro.data.ModoTema
 import com.organizadorpro.ui.App
 import com.organizadorpro.ui.OrganizadorViewModel
-import com.organizadorpro.ui.theme.TemaOrganizador
+import com.wenes.tema.TemaPadrao
 
 class MainActivity : ComponentActivity() {
     private val vm: OrganizadorViewModel by viewModels()
@@ -21,7 +21,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val config by vm.config.collectAsStateWithLifecycle()
-            TemaOrganizador(
+            TemaPadrao(
                 modo = config?.modoTema ?: ModoTema.SISTEMA,
                 cor = config?.corDestaque ?: CorDestaque.AZUL_ACO,
                 cheia = config?.corCheia ?: true,

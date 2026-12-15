@@ -147,11 +147,11 @@ fun TelaInicio(
                         Text(
                             "Todo dia às %02d:%02d".format(c.hora, c.minuto),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = com.organizadorpro.ui.theme.textoDestaque(),
+                            color = com.wenes.tema.textoDestaque(),
                             modifier = Modifier.clickable { escolherHora = true }.padding(top = 2.dp),
                         )
                     }
-                    Switch(checked = c.automatico, onCheckedChange = vm::definirAutomatico, colors = com.organizadorpro.ui.theme.corInterruptor())
+                    Switch(checked = c.automatico, onCheckedChange = vm::definirAutomatico, colors = com.wenes.tema.corInterruptor())
                 }
             }
         }
@@ -184,7 +184,7 @@ fun TelaInicio(
                             Text(
                                 if (qtd == 1) "1 arquivo" else "$qtd arquivos",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = if (qtd > 0) com.organizadorpro.ui.theme.textoDestaque() else MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (qtd > 0) com.wenes.tema.textoDestaque() else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -232,7 +232,7 @@ private fun CartaoResumo(
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
             Spacer(Modifier.height(Espaco.gg))
-            Button(onClick = organizar, enabled = permissao && !organizando, modifier = Modifier.height(48.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), colors = com.organizadorpro.ui.theme.corBotao()) {
+            Button(onClick = organizar, enabled = permissao && !organizando, modifier = Modifier.height(48.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), colors = com.wenes.tema.corBotao()) {
                 if (organizando) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimaryContainer)
                 } else {
