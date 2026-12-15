@@ -108,7 +108,8 @@ private fun tonsDe(c: CorDestaque, escuro: Boolean, contexto: Context, cheia: Bo
         val cheio = t(android.R.color.system_accent1_600)
         return if (cheia) Tons(cheio, Color.White, cheio, Color.White) else suaveDe(cheio, escuro)
     }
-    val m = if (escuro) c.escuro else c.claro
+    // O tema claro usa a mesma cor e o mesmo tom do tema escuro.
+    val m = c.escuro
     // Cheia (como o Clássico do Ciclo Treino): a cor pura no botão e no suave. Suave: tons calculados a partir dela.
     return if (cheia) Tons(Color(m.botao), Color(m.noBotao), Color(m.botao), Color(m.noBotao)) else suaveDe(Color(m.botao), escuro)
 }
@@ -216,7 +217,7 @@ fun TemaOrganizador(
     }
     val texto = when {
         escuro && tons.noBotao == Color.White -> lerp(tons.botao, Color.White, 0.4f)
-        !escuro && tons.botao.luminance() > 0.5f -> lerp(tons.botao, tons.noBotao, 0.7f)
+        !escuro && tons.botao.luminance() > 0.3f -> lerp(tons.botao, Color.Black, 0.45f)
         else -> tons.botao
     }
     androidx.compose.runtime.CompositionLocalProvider(LocalTextoDestaque provides texto) {

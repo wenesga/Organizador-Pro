@@ -2,6 +2,7 @@ package com.organizadorpro.ui.telas
 
 // Tela Pastas: uma linha por pasta de origem (a setinha abre Destino e Tipos) e as opções da organização.
 
+import androidx.compose.ui.graphics.luminance
 import android.os.Environment
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -192,7 +193,7 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, ab
                         // Destino e Tipos num bloco um tom diferente, recuado, para ficar claro que são desta pasta.
                         Column(
                             Modifier.padding(start = Espaco.g, end = Espaco.g, bottom = Espaco.g)
-                                .background(MaterialTheme.colorScheme.surfaceContainerHighest, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)),
+                                .background(if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surfaceContainerHighest, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)),
                         ) {
                             ListItem(
                                 modifier = Modifier.clickable(enabled = permissao) { origemDoDestino = p },
