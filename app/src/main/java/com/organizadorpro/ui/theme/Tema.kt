@@ -95,10 +95,10 @@ private class Tons(val botao: Color, val noBotao: Color, val suave: Color, val n
 
 /** Estilo suave (Material You): tons claros da cor cheia, com texto escuro da mesma cor no claro e no escuro. */
 private fun suaveDe(cor: Color, escuro: Boolean): Tons = if (escuro) Tons(
-    botao = lerp(cor, Color.White, 0.55f), noBotao = lerp(cor, Color.Black, 0.8f),
+    botao = lerp(cor, Color.White, 0.55f), noBotao = lerp(cor, Color.Black, 0.4f),
     suave = lerp(Color(0xFF14161A), cor, 0.35f), noSuave = lerp(cor, Color.White, 0.8f),
 ) else Tons(
-    botao = lerp(cor, Color.White, 0.55f), noBotao = lerp(cor, Color.Black, 0.8f),
+    botao = lerp(cor, Color.White, 0.55f), noBotao = lerp(cor, Color.Black, 0.4f),
     suave = lerp(Color.White, cor, 0.18f), noSuave = lerp(cor, Color.Black, 0.60f),
 )
 
