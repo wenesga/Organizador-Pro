@@ -112,7 +112,7 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
                             FundoEscuro.entries.forEach { f ->
                                 val marcado = c.fundoEscuro == f
                                 Box(
-                                    Modifier.size(lado).clip(CircleShape).background(Color(f.cor))
+                                    Modifier.size(lado).clip(CircleShape).background(com.wenes.tema.amostraDoFundo(f))
                                         .border(if (marcado) 3.dp else 1.dp,
                                             if (marcado) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
                                             CircleShape)
@@ -147,7 +147,7 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
                     }
                     }
                     Spacer(Modifier.height(Espaco.g))
-                    com.organizadorpro.ui.Segmentado(listOf(true to "Cheia", false to "Suave"), c.corCheia) { vm.definirCorCheia(it) }
+                    com.organizadorpro.ui.Segmentado(com.wenes.tema.EstilosDeCor, c.corCheia) { vm.definirCorCheia(it) }
                 }
             }
             Text("Backup", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface,
