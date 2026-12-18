@@ -1,5 +1,7 @@
 package com.organizadorpro.ui.telas
 
+import com.wenes.tema.relevoBotao
+import com.wenes.tema.relevoCartao
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.outlined.History
@@ -94,9 +96,8 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
                 modifier = Modifier.padding(start = Espaco.p))
             Card(
                 shape = MaterialTheme.shapes.large,
-                elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp),
-                colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-            ) {
+                elevation = androidx.compose.material3.CardDefaults.cardElevation(0.dp),
+                colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh), modifier = Modifier.relevoCartao(MaterialTheme.shapes.large)) {
                 Column(Modifier.fillMaxWidth().padding(Espaco.gg)) {
                     com.organizadorpro.ui.Segmentado(ModoTema.entries.map { it to it.rotulo }, c.modoTema) { vm.definirModoTema(it) }
                     // Uma linha antes de cada bloco: o "Fundo escuro" só existe no tema escuro, então no claro fica uma linha só.
@@ -161,31 +162,28 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
             // Os dois lado a lado num cartão, com o botão do Lê Pra Mim: retângulo de cantos pequenos (8 dp), com ícone e texto.
             Card(
                 shape = MaterialTheme.shapes.large,
-                elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp),
-                colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-            ) {
+                elevation = androidx.compose.material3.CardDefaults.cardElevation(0.dp),
+                colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh), modifier = Modifier.relevoCartao(MaterialTheme.shapes.large)) {
                 Row(Modifier.fillMaxWidth().padding(Espaco.gg), horizontalArrangement = Arrangement.spacedBy(Espaco.g)) {
                     androidx.compose.material3.Button(
                         onClick = { exportar.launch("organizador-pro.json") },
-                        modifier = Modifier.weight(1f).height(48.dp),
+                        modifier = Modifier.weight(1f).height(48.dp).relevoBotao(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Espaco.g),
                         shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
-                        colors = com.wenes.tema.corBotao(),
-                    ) {
+                        colors = com.wenes.tema.corBotao()) {
                         Icon(androidx.compose.material.icons.Icons.Outlined.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(Espaco.m))
                         Text("Backup", maxLines = 1)
                     }
                     androidx.compose.material3.Button(
                         onClick = { importar.launch(arrayOf("application/json", "text/*", "application/octet-stream")) },
-                        modifier = Modifier.weight(1f).height(48.dp),
+                        modifier = Modifier.weight(1f).height(48.dp).relevoBotao(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Espaco.g),
                         shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
                         colors = androidx.compose.material3.ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primaryContainer,
                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        ),
-                    ) {
+                        )) {
                         Icon(androidx.compose.material.icons.Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(Espaco.m))
                         Text("Restaurar", maxLines = 1)

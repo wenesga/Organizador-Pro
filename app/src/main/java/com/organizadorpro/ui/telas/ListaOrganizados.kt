@@ -1,5 +1,6 @@
 package com.organizadorpro.ui.telas
 
+import com.wenes.tema.relevoCartao
 import android.content.Intent
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -324,7 +325,7 @@ fun ListaOrganizados(
                         Box(
                             Modifier.aspectRatio(1f)
                                 .graphicsLayer { scaleX = escala; scaleY = escala }
-                                .shadow(3.dp, forma)
+                                .relevoCartao(forma)
                                 .clip(forma)
                                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                 .then(if (marcado) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, forma) else Modifier)

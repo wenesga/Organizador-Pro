@@ -1,5 +1,6 @@
 package com.organizadorpro.ui.telas
 
+import com.wenes.tema.relevoCartao
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
@@ -149,7 +150,7 @@ fun TelaArquivos(c: Configuracao, ativa: Boolean, vm: OrganizadorViewModel, bloq
             }
             origem != null -> LazyColumn(contentPadding = PaddingValues(Espaco.gg)) {
                 item {
-                    Card(shape = MaterialTheme.shapes.large, elevation = CardDefaults.cardElevation(3.dp), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+                    Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(0.dp), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh), modifier = Modifier.relevoCartao(MaterialTheme.shapes.large)) {
                         origem.pastas.forEachIndexed { i, p ->
                             if (i > 0) HorizontalDivider()
                             val destaque = corCategoria(p.cor).second
@@ -174,7 +175,7 @@ fun TelaArquivos(c: Configuracao, ativa: Boolean, vm: OrganizadorViewModel, bloq
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else item {
-                    Card(shape = MaterialTheme.shapes.large, elevation = CardDefaults.cardElevation(3.dp), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+                    Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(0.dp), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh), modifier = Modifier.relevoCartao(MaterialTheme.shapes.large)) {
                         origens.forEachIndexed { i, o ->
                             if (i > 0) HorizontalDivider()
                             ListItem(

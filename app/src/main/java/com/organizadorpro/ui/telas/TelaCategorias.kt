@@ -1,5 +1,7 @@
 package com.organizadorpro.ui.telas
 
+import com.wenes.tema.relevoBotao
+import com.wenes.tema.relevoCartao
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -110,8 +112,7 @@ fun TelaCategorias(c: Configuracao, espaco: Map<String, Long>, vm: OrganizadorVi
                 Card(
                     onClick = { editando = k },
                     colors = CardDefaults.cardColors(containerColor = fundo),
-                    shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp),
-                ) {
+                    shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(0.dp), modifier = Modifier.relevoCartao(MaterialTheme.shapes.large)) {
                     Column(Modifier.fillMaxWidth().padding(Espaco.gg)) {
                         IconeCategoria(k.icone, destaque, fundo = fundo)
                         Spacer(Modifier.height(Espaco.m))
@@ -155,7 +156,7 @@ private fun resumoExtensoes(ext: List<String>): String =
 @Composable
 private fun BarraEspaco(c: Configuracao, espaco: Map<String, Long>) {
     val total = espaco.values.sum()
-    Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+    Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(0.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh), modifier = Modifier.relevoCartao(MaterialTheme.shapes.large)) {
         Column(Modifier.fillMaxWidth().padding(Espaco.gg)) {
             Text("Espaço organizado", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(Espaco.m))
@@ -251,9 +252,8 @@ private fun EditarCategoria(
                         tentou = true
                         if (erroNome == null && erroExt == null) salvar(inicial.copy(nome = nomeLimpo, extensoes = lista, icone = ic, cor = cor))
                     },
-                    modifier = Modifier.height(48.dp),
-                    colors = com.wenes.tema.corBotao(),
-                ) { Text("Salvar") }
+                    modifier = Modifier.height(48.dp).relevoBotao(androidx.compose.material3.ButtonDefaults.shape),
+                    colors = com.wenes.tema.corBotao()) { Text("Salvar") }
             }
             Spacer(Modifier.height(Espaco.gg))
         }

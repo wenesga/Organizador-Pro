@@ -2,6 +2,7 @@ package com.organizadorpro.ui.telas
 
 // Tela Pastas: uma linha por pasta de origem (a setinha abre Destino e Tipos) e as opções da organização.
 
+import com.wenes.tema.relevoCartao
 import androidx.compose.ui.graphics.luminance
 import android.os.Environment
 import androidx.compose.foundation.clickable
@@ -153,7 +154,7 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, ab
         item { Titulo("Pastas para organizar") }
         // Um cartão com uma linha por pasta; a setinha abre Destino e Tipos, que são para quem quer algo além do padrão.
         item {
-            Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+            Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(0.dp), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh), modifier = Modifier.relevoCartao(MaterialTheme.shapes.large)) {
                 c.origens.forEach { p ->
                     val proprio = c.destinosDasOrigens[p]
                     val tipos = c.tiposDe(p)
@@ -239,7 +240,7 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, ab
 
         item { Titulo("Opções") }
         item {
-            Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(3.dp), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+            Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(0.dp), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh), modifier = Modifier.relevoCartao(MaterialTheme.shapes.large)) {
                 ListItem(
                     modifier = Modifier.clickable { vm.definirIncluirSubpastas(!c.incluirSubpastas) },
                     leadingContent = { Icon(Icons.Outlined.AccountTree, contentDescription = null) },
