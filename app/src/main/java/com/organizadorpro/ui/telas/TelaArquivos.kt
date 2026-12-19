@@ -1,6 +1,6 @@
 package com.organizadorpro.ui.telas
 
-import com.wenes.tema.relevoCartao
+import com.wenes.tema.CartaoPadrao
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
@@ -18,8 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -150,7 +148,7 @@ fun TelaArquivos(c: Configuracao, ativa: Boolean, vm: OrganizadorViewModel, bloq
             }
             origem != null -> LazyColumn(contentPadding = PaddingValues(Espaco.gg)) {
                 item {
-                    Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(0.dp), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh), modifier = Modifier.relevoCartao(MaterialTheme.shapes.large)) {
+                    CartaoPadrao {
                         origem.pastas.forEachIndexed { i, p ->
                             if (i > 0) HorizontalDivider()
                             val destaque = corCategoria(p.cor).second
@@ -175,7 +173,7 @@ fun TelaArquivos(c: Configuracao, ativa: Boolean, vm: OrganizadorViewModel, bloq
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else item {
-                    Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(0.dp), colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh), modifier = Modifier.relevoCartao(MaterialTheme.shapes.large)) {
+                    CartaoPadrao {
                         origens.forEachIndexed { i, o ->
                             if (i > 0) HorizontalDivider()
                             ListItem(

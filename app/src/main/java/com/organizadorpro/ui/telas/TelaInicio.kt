@@ -1,7 +1,7 @@
 package com.organizadorpro.ui.telas
 
+import com.wenes.tema.CartaoPadrao
 import com.wenes.tema.relevoBotao
-import com.wenes.tema.relevoCartao
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -31,8 +31,6 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -112,10 +110,7 @@ fun TelaInicio(
         items(itens, key = { it.categoria }) { i ->
             val cat = c.categorias.firstOrNull { it.nome == i.categoria }
             val (fundo, destaque) = corCategoria(cat?.cor ?: COR_OUTROS)
-            Card(
-                onClick = { if (i.arquivos.isNotEmpty()) aberta = i.categoria },
-                colors = CardDefaults.cardColors(containerColor = fundo),
-                shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(0.dp), modifier = Modifier.relevoCartao(MaterialTheme.shapes.large)) {
+            CartaoPadrao(cor = fundo, aoTocar = { if (i.arquivos.isNotEmpty()) aberta = i.categoria }) {
                 Column(Modifier.padding(Espaco.gg)) {
                     if (cat == null) Icon(ICONE_OUTROS, contentDescription = null, tint = destaque) else IconeCategoria(cat.icone, destaque, fundo = fundo)
                     Spacer(Modifier.height(Espaco.m))
@@ -136,7 +131,7 @@ fun TelaInicio(
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(0.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh), modifier = Modifier.relevoCartao(MaterialTheme.shapes.large)) {
+            CartaoPadrao {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = Espaco.gg, vertical = Espaco.g),
                     verticalAlignment = Alignment.CenterVertically,
@@ -172,7 +167,7 @@ fun TelaInicio(
             val pendentes = soltos.filter { it.second > 0 }
             if (soltos.isNotEmpty()) Column {
                 Text("Para organizar", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = Espaco.p, bottom = Espaco.m))
-                Card(modifier = Modifier.fillMaxWidth().relevoCartao(MaterialTheme.shapes.large), shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(0.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+                CartaoPadrao(modifier = Modifier.fillMaxWidth()) {
                     if (pendentes.isEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = Espaco.gg, vertical = Espaco.g), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.width(Espaco.g))
@@ -213,9 +208,7 @@ private fun CartaoResumo(
     desfazer: () -> Unit,
 ) {
     val contexto = LocalContext.current
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(0.dp), modifier = Modifier.relevoCartao(MaterialTheme.shapes.large)) {
+    CartaoPadrao {
         Column(
             Modifier.fillMaxWidth().padding(Espaco.xg),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -297,9 +290,7 @@ private fun Anel(c: Configuracao, r: Resultado?) {
 @Composable
 fun CartaoPermissao() {
     val contexto = LocalContext.current
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-        shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(0.dp), modifier = Modifier.relevoCartao(MaterialTheme.shapes.large)) {
+    CartaoPadrao(cor = MaterialTheme.colorScheme.errorContainer) {
         Row(Modifier.padding(Espaco.gg), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
             Spacer(Modifier.width(Espaco.g))

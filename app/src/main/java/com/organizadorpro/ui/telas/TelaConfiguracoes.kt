@@ -1,7 +1,7 @@
 package com.organizadorpro.ui.telas
 
+import com.wenes.tema.CartaoPadrao
 import com.wenes.tema.relevoBotao
-import com.wenes.tema.relevoCartao
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.outlined.History
@@ -29,7 +29,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -94,10 +93,7 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
         ) {
             Text("Tema", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(start = Espaco.p))
-            Card(
-                shape = MaterialTheme.shapes.large,
-                elevation = androidx.compose.material3.CardDefaults.cardElevation(0.dp),
-                colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh), modifier = Modifier.relevoCartao(MaterialTheme.shapes.large)) {
+            CartaoPadrao {
                 Column(Modifier.fillMaxWidth().padding(Espaco.gg)) {
                     com.organizadorpro.ui.Segmentado(ModoTema.entries.map { it to it.rotulo }, c.modoTema) { vm.definirModoTema(it) }
                     // Uma linha antes de cada bloco: o "Fundo escuro" só existe no tema escuro, então no claro fica uma linha só.
@@ -160,10 +156,7 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
                 u?.let(vm::importar)
             }
             // Os dois lado a lado num cartão, com o botão do Lê Pra Mim: retângulo de cantos pequenos (8 dp), com ícone e texto.
-            Card(
-                shape = MaterialTheme.shapes.large,
-                elevation = androidx.compose.material3.CardDefaults.cardElevation(0.dp),
-                colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh), modifier = Modifier.relevoCartao(MaterialTheme.shapes.large)) {
+            CartaoPadrao {
                 Row(Modifier.fillMaxWidth().padding(Espaco.gg), horizontalArrangement = Arrangement.spacedBy(Espaco.g)) {
                     androidx.compose.material3.Button(
                         onClick = { exportar.launch("organizador-pro.json") },

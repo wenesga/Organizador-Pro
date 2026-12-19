@@ -1,7 +1,7 @@
 package com.organizadorpro.ui.telas
 
+import com.wenes.tema.CartaoPadrao
 import com.wenes.tema.relevoBotao
-import com.wenes.tema.relevoCartao
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,8 +31,6 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -109,10 +107,7 @@ fun TelaCategorias(c: Configuracao, espaco: Map<String, Long>, vm: OrganizadorVi
             item(span = { GridItemSpan(maxLineSpan) }) { BarraEspaco(c, espaco) }
             items(c.categorias, key = { it.id }) { k ->
                 val (fundo, destaque) = corCategoria(k.cor)
-                Card(
-                    onClick = { editando = k },
-                    colors = CardDefaults.cardColors(containerColor = fundo),
-                    shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(0.dp), modifier = Modifier.relevoCartao(MaterialTheme.shapes.large)) {
+                CartaoPadrao(cor = fundo, aoTocar = { editando = k }) {
                     Column(Modifier.fillMaxWidth().padding(Espaco.gg)) {
                         IconeCategoria(k.icone, destaque, fundo = fundo)
                         Spacer(Modifier.height(Espaco.m))
@@ -156,7 +151,7 @@ private fun resumoExtensoes(ext: List<String>): String =
 @Composable
 private fun BarraEspaco(c: Configuracao, espaco: Map<String, Long>) {
     val total = espaco.values.sum()
-    Card(shape = MaterialTheme.shapes.large, elevation = androidx.compose.material3.CardDefaults.cardElevation(0.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh), modifier = Modifier.relevoCartao(MaterialTheme.shapes.large)) {
+    CartaoPadrao {
         Column(Modifier.fillMaxWidth().padding(Espaco.gg)) {
             Text("Espaço organizado", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(Espaco.m))
