@@ -208,14 +208,16 @@ private fun CartaoResumo(
     desfazer: () -> Unit,
 ) {
     val contexto = LocalContext.current
-    // Cartão principal: o tom do cartão com um toque da cor de destaque (vale nos dois estilos, claro e escuro).
-    val tom = androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.primary, 0.14f)
-    CartaoPadrao(cor = tom) {
+    // Clássico: cor de destaque pura e letra branca. Material You: tom suave e a letra dele (igual ao Gestor de Finanças).
+    val cs = MaterialTheme.colorScheme
+    val fundo = if (c.corCheia) cs.primary else cs.primaryContainer
+    val letra = if (c.corCheia) cs.onPrimary else cs.onPrimaryContainer
+    CartaoPadrao(cor = fundo) {
         Column(
             Modifier.fillMaxWidth().padding(Espaco.xg),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Anel(c, r)
+            Anel(c, r, letra)
             Spacer(Modifier.height(Espaco.g))
             Text(
                 text = when {
@@ -223,13 +225,15 @@ private fun CartaoResumo(
                     else -> quando(contexto, r.quando) + " · " + c.origens.joinToString { caminhoCurto(it) }
                 },
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = letra,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
             Spacer(Modifier.height(Espaco.gg))
-            Button(onClick = organizar, enabled = permissao && !organizando, modifier = Modifier.height(48.dp).relevoBotao(androidx.compose.foundation.shape.RoundedCornerShape(8.dp), permissao && !organizando), shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp), colors = com.wenes.tema.corBotao()) {
+            Button(onClick = organizar, enabled = permissao && !organizando, modifier = Modifier.height(48.dp).relevoBotao(androidx.compose.foundation.shape.RoundedCornerShape(8.dp), permissao && !organizando), shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+                // Sobre o cartão na cor pura o botão inverte: fundo branco e letra na cor de destaque.
+                colors = if (c.corCheia) androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = cs.onPrimary, contentColor = cs.primary) else com.wenes.tema.corBotao()) {
                 if (organizando) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = androidx.compose.material3.LocalContentColor.current)
                 } else {
                     Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
                 }
@@ -237,7 +241,7 @@ private fun CartaoResumo(
                 Text("Organizar")
             }
             if (podeDesfazer) TextButton(onClick = desfazer) {
-                Text("Desfazer", color = MaterialTheme.colorScheme.onSurface)
+                Text("Desfazer", color = letra)
             }
         }
     }
@@ -257,7 +261,7 @@ private fun quando(contexto: android.content.Context, t: Long): String {
 
 /** Anel com a parte de cada categoria no último resultado e o total no meio. */
 @Composable
-private fun Anel(c: Configuracao, r: Resultado?) {
+private fun Anel(c: Configuracao, r: Resultado?, letra: androidx.compose.ui.graphics.Color) {
     // Mesma ordem dos cartões: do maior para o menor, a partir do topo, no sentido horário.
     val itens = r?.itens.orEmpty().sortedByDescending { it.quantidade }
     val total = r?.total ?: 0
@@ -266,7 +270,7 @@ private fun Anel(c: Configuracao, r: Resultado?) {
         val cor = corCategoria(c.categorias.firstOrNull { it.nome == i.categoria }?.cor ?: COR_OUTROS).second
         cor to i.quantidade.toFloat() / total.coerceAtLeast(1)
     }
-    val trilho = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+    val trilho = letra.copy(alpha = 0.22f)
     Box(Modifier.size(132.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(132.dp)) {
             val esp = 14.dp.toPx()
@@ -282,9 +286,9 @@ private fun Anel(c: Configuracao, r: Resultado?) {
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("$total", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface)
+                color = letra)
             Text(if (total == 1) "arquivo" else "arquivos", style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface)
+                color = letra)
         }
     }
 }
