@@ -213,12 +213,30 @@ private fun CartaoResumo(
     val fundo = if (c.corCheia) cs.primary else cs.primaryContainer
     val letra = if (c.corCheia) cs.onPrimary else cs.onPrimaryContainer
     CartaoPadrao(cor = fundo) {
-        Column(
-            Modifier.fillMaxWidth().padding(Espaco.xg),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Anel(c, r, letra)
+        Column(Modifier.fillMaxWidth().padding(Espaco.gg)) {
+            // Em cima: o anel de um lado e, do outro, o botão Organizar (com Desfazer embaixo).
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Anel(c, r, letra)
+                Spacer(Modifier.width(Espaco.gg))
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Button(onClick = organizar, enabled = permissao && !organizando, modifier = Modifier.fillMaxWidth().height(48.dp).relevoBotao(androidx.compose.foundation.shape.RoundedCornerShape(8.dp), permissao && !organizando), shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+                        // Sobre o cartão na cor pura o botão inverte: fundo branco e letra na cor de destaque.
+                        colors = if (c.corCheia) androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = cs.onPrimary, contentColor = cs.primary) else com.wenes.tema.corBotao()) {
+                        if (organizando) {
+                            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = androidx.compose.material3.LocalContentColor.current)
+                        } else {
+                            Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                        }
+                        Spacer(Modifier.width(Espaco.m))
+                        Text("Organizar")
+                    }
+                    if (podeDesfazer) TextButton(onClick = desfazer) {
+                        Text("Desfazer", color = letra)
+                    }
+                }
+            }
             Spacer(Modifier.height(Espaco.g))
+            // Embaixo: o texto ocupa a largura toda e cresce em linhas conforme o número de pastas.
             Text(
                 text = when {
                     r == null -> "Ainda não organizado"
@@ -226,23 +244,8 @@ private fun CartaoResumo(
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = letra,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(Espaco.gg))
-            Button(onClick = organizar, enabled = permissao && !organizando, modifier = Modifier.height(48.dp).relevoBotao(androidx.compose.foundation.shape.RoundedCornerShape(8.dp), permissao && !organizando), shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
-                // Sobre o cartão na cor pura o botão inverte: fundo branco e letra na cor de destaque.
-                colors = if (c.corCheia) androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = cs.onPrimary, contentColor = cs.primary) else com.wenes.tema.corBotao()) {
-                if (organizando) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = androidx.compose.material3.LocalContentColor.current)
-                } else {
-                    Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
-                }
-                Spacer(Modifier.width(Espaco.m))
-                Text("Organizar")
-            }
-            if (podeDesfazer) TextButton(onClick = desfazer) {
-                Text("Desfazer", color = letra)
-            }
         }
     }
 }
@@ -271,9 +274,9 @@ private fun Anel(c: Configuracao, r: Resultado?, letra: androidx.compose.ui.grap
         cor to i.quantidade.toFloat() / total.coerceAtLeast(1)
     }
     val trilho = letra.copy(alpha = 0.22f)
-    Box(Modifier.size(132.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(132.dp)) {
-            val esp = 14.dp.toPx()
+    Box(Modifier.size(88.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(88.dp)) {
+            val esp = 10.dp.toPx()
             val s = Size(size.width - esp, size.height - esp)
             val o = Offset(esp / 2, esp / 2)
             drawArc(trilho, 0f, 360f, false, o, s, style = Stroke(esp))
@@ -285,9 +288,9 @@ private fun Anel(c: Configuracao, r: Resultado?, letra: androidx.compose.ui.grap
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("$total", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Medium,
+            Text("$total", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium,
                 color = letra)
-            Text(if (total == 1) "arquivo" else "arquivos", style = MaterialTheme.typography.bodySmall,
+            Text(if (total == 1) "arquivo" else "arquivos", style = MaterialTheme.typography.labelSmall,
                 color = letra)
         }
     }
