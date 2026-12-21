@@ -1,14 +1,10 @@
 package com.organizadorpro.ui.telas
 
 import com.wenes.tema.CartaoPadrao
-import com.wenes.tema.relevoBotao
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.text.format.DateUtils
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,23 +21,17 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TimePickerDialog
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -52,10 +42,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,14 +53,12 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import com.organizadorpro.data.idDoTipo
 import com.organizadorpro.data.Resultado
 import com.organizadorpro.ui.CaixaDialogo
 import com.organizadorpro.ui.ICONE_OUTROS
 import com.organizadorpro.ui.IconeCategoria
 import com.organizadorpro.ui.OrganizadorViewModel
-import com.organizadorpro.ui.caminhoCurto
 import com.organizadorpro.ui.icone
 import com.organizadorpro.ui.tamanho
 import com.organizadorpro.ui.theme.COR_OUTROS
@@ -204,79 +188,7 @@ fun TelaInicio(
     }
 }
 
-@Composable
-private fun CartaoResumo(
-    c: Configuracao,
-    r: Resultado?,
-    soltos: Int,
-    organizados: Int,
-    permissao: Boolean,
-    organizando: Boolean,
-    organizar: () -> Unit,
-    podeDesfazer: Boolean,
-    desfazer: () -> Unit,
-) {
-    val contexto = LocalContext.current
-    // Clássico: cor de destaque pura e letra branca. Material You: tom suave e a letra dele (igual ao Gestor de Finanças).
-    val cs = MaterialTheme.colorScheme
-    val fundo = if (c.corCheia) cs.primary else cs.primaryContainer
-    val letra = if (c.corCheia) cs.onPrimary else cs.onPrimaryContainer
-    val total = organizados + soltos
-    val pct = if (total == 0) 100 else (organizados * 100 / total).let { if (soltos > 0) it.coerceAtMost(99) else it }
-    val (titulo, texto) = when {
-        soltos == 0 -> "Tudo em ordem!" to "Nenhum arquivo solto para organizar."
-        pct >= 90 -> "Tudo quase pronto!" to "Faltam só ${plural(soltos)} para deixar tudo no lugar."
-        else -> "Vamos organizar?" to "${plural(soltos)} soltos esperando para ir ao lugar."
-    }
-    val forma = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
-    CartaoPadrao(cor = fundo) {
-        Column(Modifier.fillMaxWidth().padding(Espaco.gg)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Anel(pct, letra)
-                Spacer(Modifier.width(Espaco.gg))
-                Column(Modifier.weight(1f)) {
-                    Text(titulo, style = MaterialTheme.typography.titleMedium, color = letra)
-                    Spacer(Modifier.height(Espaco.p))
-                    Text(texto, style = MaterialTheme.typography.bodyMedium, color = letra)
-                }
-            }
-            Spacer(Modifier.height(Espaco.gg))
-            Button(
-                onClick = organizar, enabled = permissao && !organizando,
-                modifier = Modifier.fillMaxWidth().height(46.dp).relevoBotao(forma, permissao && !organizando), shape = forma,
-                // Sobre o cartão na cor pura o botão inverte: fundo branco e letra na cor de destaque.
-                colors = if (c.corCheia) androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = cs.onPrimary, contentColor = cs.primary) else com.wenes.tema.corBotao(),
-            ) {
-                if (organizando) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = androidx.compose.material3.LocalContentColor.current)
-                else Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(Espaco.m))
-                Text("Organizar agora", modifier = Modifier.weight(1f, fill = false))
-                Spacer(Modifier.width(Espaco.m))
-                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(20.dp))
-            }
-            if (podeDesfazer) TextButton(onClick = desfazer, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text("Desfazer", color = letra)
-            }
-            Spacer(Modifier.height(Espaco.g))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Schedule, contentDescription = null, tint = letra, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(Espaco.m))
-                Text(
-                    if (r == null) "Ainda não organizado" else quando(contexto, r.quando),
-                    style = MaterialTheme.typography.labelMedium, color = letra, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.width(Espaco.m))
-                Text(
-                    if (c.origens.size == 1) "1 pasta monitorada" else "${c.origens.size} pastas monitoradas",
-                    style = MaterialTheme.typography.labelMedium, color = letra,
-                    modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(letra.copy(alpha = 0.18f)).padding(horizontal = Espaco.g, vertical = Espaco.p),
-                )
-            }
-        }
-    }
-}
-
-private fun plural(n: Int) = if (n == 1) "1 arquivo" else "$n arquivos"
+internal fun plural(n: Int) = if (n == 1) "1 arquivo" else "$n arquivos"
 
 /** As pastas que já têm arquivos organizados, as mesmas da aba Arquivos, em cartões que rolam de lado. */
 @Composable
@@ -318,7 +230,7 @@ private fun ResumoPorTipo(origens: List<OrigemOrganizada>, vm: OrganizadorViewMo
 }
 
 /** "Agora", "Hoje, 05:33", "Ontem, 06:00" ou "9 de nov., 06:00". */
-private fun quando(contexto: android.content.Context, t: Long): String {
+internal fun quando(contexto: android.content.Context, t: Long): String {
     val agora = System.currentTimeMillis()
     if (agora - t < 60_000) return "Agora"
     val hora = DateUtils.formatDateTime(contexto, t, DateUtils.FORMAT_SHOW_TIME)
@@ -326,25 +238,6 @@ private fun quando(contexto: android.content.Context, t: Long): String {
         DateUtils.isToday(t) -> "Hoje, $hora"
         DateUtils.isToday(t + DateUtils.DAY_IN_MILLIS) -> "Ontem, $hora"
         else -> DateUtils.formatDateTime(contexto, t, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH) + ", $hora"
-    }
-}
-
-/** Anel de progresso com a porcentagem organizada no meio. */
-@Composable
-private fun Anel(pct: Int, letra: androidx.compose.ui.graphics.Color) {
-    val progresso by animateFloatAsState(pct / 100f, tween(700), label = "anel")
-    Box(Modifier.size(104.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(104.dp)) {
-            val esp = 9.dp.toPx()
-            val s = Size(size.width - esp, size.height - esp)
-            val o = Offset(esp / 2, esp / 2)
-            drawArc(letra.copy(alpha = 0.25f), 0f, 360f, false, o, s, style = Stroke(esp))
-            drawArc(letra, -90f, 360f * progresso, false, o, s, style = Stroke(esp, cap = StrokeCap.Round))
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("$pct%", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium, color = letra)
-            Text("organizado", style = MaterialTheme.typography.labelSmall, color = letra)
-        }
     }
 }
 
