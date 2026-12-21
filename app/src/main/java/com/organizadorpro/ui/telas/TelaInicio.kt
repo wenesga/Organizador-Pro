@@ -67,6 +67,7 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import com.organizadorpro.data.idDoTipo
 import com.organizadorpro.data.Resultado
 import com.organizadorpro.ui.CaixaDialogo
@@ -93,6 +94,23 @@ fun TelaInicio(
     var escolherHora by rememberSaveable { mutableStateOf(false) }
     var aberta by rememberSaveable { mutableStateOf<String?>(null) }
     val itens = resultado?.itens.orEmpty().sortedByDescending { it.quantidade }
+    // Conta de novo sempre que o app volta para a frente (arquivo baixado com o app aberto).
+    var voltas by remember { mutableStateOf(0) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { voltas++; onPauseOrDispose { } }
+    val alteracoes by vm.alteracoes.collectAsStateWithLifecycle()
+    // Arquivos soltos nas origens: o que o Organizar vai mover.
+    val soltos by androidx.compose.runtime.produceState(0, c, resultado, voltas) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            c.origens.sumOf { o ->
+                val tipos = c.tiposDe(o)
+                java.io.File(o).listFiles()?.count { it.isFile && !it.name.startsWith(".") && (tipos == null || c.idDoTipo(it.name) in tipos) } ?: 0
+            }
+        }
+    }
+    // O que já está organizado, por pasta de destino.
+    val origens by androidx.compose.runtime.produceState(emptyList<OrigemOrganizada>(), c, resultado, alteracoes) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { origensOrganizadas(c) }
+    }
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(150.dp),
@@ -112,9 +130,9 @@ fun TelaInicio(
         if (!permissao) item(span = { GridItemSpan(maxLineSpan) }) { CartaoPermissao() }
         item(span = { GridItemSpan(maxLineSpan) }) {
             val podeDesfazer by vm.podeDesfazer.collectAsStateWithLifecycle()
-            CartaoResumo(c, resultado, permissao, organizando, vm::organizar, podeDesfazer && !organizando, vm::desfazer)
+            CartaoResumo(c, resultado, soltos, origens.sumOf { it.quantidade }, permissao, organizando, vm::organizar, podeDesfazer && !organizando, vm::desfazer)
         }
-        item(span = { GridItemSpan(maxLineSpan) }) { ResumoPorTipo(c, resultado, vm, verArquivos) }
+        item(span = { GridItemSpan(maxLineSpan) }) { ResumoPorTipo(origens, vm, verArquivos) }
         item(span = { GridItemSpan(maxLineSpan) }) {
             CartaoPadrao {
                 Row(
@@ -136,65 +154,43 @@ fun TelaInicio(
                 }
             }
         }
-        // Arquivos soltos em cada origem: mostra o que o Organizar vai mover.
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            // Conta de novo sempre que o app volta para a frente (arquivo baixado com o app aberto).
-            var voltas by remember { mutableStateOf(0) }
-            androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { voltas++; onPauseOrDispose { } }
-            val soltos by androidx.compose.runtime.produceState(emptyList<Pair<String, Int>>(), c, resultado, voltas) {
-                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    c.origens.map { o ->
-                        val tipos = c.tiposDe(o)
-                        caminhoCurto(o) to (java.io.File(o).listFiles()?.count { it.isFile && !it.name.startsWith(".") && (tipos == null || c.idDoTipo(it.name) in tipos) } ?: 0)
-                    }
-                }
-            }
-            val pendentes = soltos.filter { it.second > 0 }
-            if (soltos.isNotEmpty()) Column {
-                Text("Para organizar", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = Espaco.p, bottom = Espaco.m))
+        // Atividade recente: o que a última organização moveu; a próxima organização substitui.
+        if (resultado != null) item(span = { GridItemSpan(maxLineSpan) }) {
+            val contexto = LocalContext.current
+            Column {
+                Text("Atividade recente", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = Espaco.p, bottom = Espaco.m))
                 CartaoPadrao(modifier = Modifier.fillMaxWidth()) {
-                    if (pendentes.isEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = Espaco.gg, vertical = Espaco.g), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(Modifier.fillMaxWidth().padding(horizontal = Espaco.gg, vertical = Espaco.g), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                        }
                         Spacer(Modifier.width(Espaco.g))
-                        Text("Tudo organizado", style = MaterialTheme.typography.bodyLarge)
-                    }
-                    pendentes.forEachIndexed { i, (nome, qtd) ->
-                        if (i > 0) com.organizadorpro.ui.Divisor()
-                        Row(Modifier.fillMaxWidth().padding(horizontal = Espaco.gg, vertical = Espaco.g), verticalAlignment = Alignment.CenterVertically) {
-                            Text(nome, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(
-                                if (qtd == 1) "1 arquivo" else "$qtd arquivos",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = if (qtd > 0) com.wenes.tema.textoDestaque() else MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                        Column(Modifier.weight(1f)) {
+                            Text("Organização concluída", style = MaterialTheme.typography.bodyMedium)
+                            Text(quando(contexto, resultado.quando) + " · " + plural(resultado.total), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                }
-            }
-        }
-        if (itens.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
-            Text("Última organização", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = Espaco.p))
-        }
-        items(itens, key = { it.categoria }) { i ->
-            val cat = c.categorias.firstOrNull { it.nome == i.categoria }
-            val (fundo, destaque) = corCategoria(cat?.cor ?: COR_OUTROS)
-            CartaoPadrao(cor = fundo, aoTocar = { if (i.arquivos.isNotEmpty()) aberta = i.categoria }) {
-                Column(Modifier.padding(Espaco.gg)) {
-                    if (cat == null) Icon(ICONE_OUTROS, contentDescription = null, tint = destaque) else IconeCategoria(cat.icone, destaque, fundo = fundo)
-                    Spacer(Modifier.height(Espaco.m))
-                    Text("${i.quantidade}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Medium)
-                    Text(
-                        i.categoria,
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        tamanho(i.bytes),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
+                    itens.forEach { i ->
+                        com.organizadorpro.ui.Divisor()
+                        val cat = c.categorias.firstOrNull { it.nome == i.categoria }
+                        val (fundo, destaque) = corCategoria(cat?.cor ?: COR_OUTROS)
+                        Row(
+                            Modifier.fillMaxWidth().clickable(enabled = i.arquivos.isNotEmpty()) { aberta = i.categoria }.padding(horizontal = Espaco.gg, vertical = Espaco.g),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).background(fundo), contentAlignment = Alignment.Center) {
+                                if (cat == null) Icon(ICONE_OUTROS, contentDescription = null, tint = destaque) else IconeCategoria(cat.icone, destaque, fundo = fundo)
+                            }
+                            Spacer(Modifier.width(Espaco.g))
+                            Column(Modifier.weight(1f)) {
+                                Text(i.categoria, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    (if (i.quantidade == 1) "1 arquivo movido" else "${i.quantidade} arquivos movidos") + " · " + tamanho(i.bytes),
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -212,6 +208,8 @@ fun TelaInicio(
 private fun CartaoResumo(
     c: Configuracao,
     r: Resultado?,
+    soltos: Int,
+    organizados: Int,
     permissao: Boolean,
     organizando: Boolean,
     organizar: () -> Unit,
@@ -223,51 +221,66 @@ private fun CartaoResumo(
     val cs = MaterialTheme.colorScheme
     val fundo = if (c.corCheia) cs.primary else cs.primaryContainer
     val letra = if (c.corCheia) cs.onPrimary else cs.onPrimaryContainer
+    val total = organizados + soltos
+    val pct = if (total == 0) 100 else (organizados * 100 / total).let { if (soltos > 0) it.coerceAtMost(99) else it }
+    val (titulo, texto) = when {
+        soltos == 0 -> "Tudo em ordem!" to "Nenhum arquivo solto para organizar."
+        pct >= 90 -> "Tudo quase pronto!" to "Faltam só ${plural(soltos)} para deixar tudo no lugar."
+        else -> "Vamos organizar?" to "${plural(soltos)} soltos esperando para ir ao lugar."
+    }
+    val forma = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
     CartaoPadrao(cor = fundo) {
         Column(Modifier.fillMaxWidth().padding(Espaco.gg)) {
-            // Em cima: o anel de um lado e, do outro, o botão Organizar (com Desfazer embaixo).
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Anel(c, r, letra)
+                Anel(pct, letra)
                 Spacer(Modifier.width(Espaco.gg))
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Button(onClick = organizar, enabled = permissao && !organizando, modifier = Modifier.fillMaxWidth().height(48.dp).relevoBotao(androidx.compose.foundation.shape.RoundedCornerShape(8.dp), permissao && !organizando), shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
-                        // Sobre o cartão na cor pura o botão inverte: fundo branco e letra na cor de destaque.
-                        colors = if (c.corCheia) androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = cs.onPrimary, contentColor = cs.primary) else com.wenes.tema.corBotao()) {
-                        if (organizando) {
-                            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = androidx.compose.material3.LocalContentColor.current)
-                        } else {
-                            Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
-                        }
-                        Spacer(Modifier.width(Espaco.m))
-                        Text("Organizar")
-                    }
-                    if (podeDesfazer) TextButton(onClick = desfazer) {
-                        Text("Desfazer", color = letra)
-                    }
+                Column(Modifier.weight(1f)) {
+                    Text(titulo, style = MaterialTheme.typography.titleMedium, color = letra)
+                    Spacer(Modifier.height(Espaco.p))
+                    Text(texto, style = MaterialTheme.typography.bodyMedium, color = letra)
                 }
             }
+            Spacer(Modifier.height(Espaco.gg))
+            Button(
+                onClick = organizar, enabled = permissao && !organizando,
+                modifier = Modifier.fillMaxWidth().height(46.dp).relevoBotao(forma, permissao && !organizando), shape = forma,
+                // Sobre o cartão na cor pura o botão inverte: fundo branco e letra na cor de destaque.
+                colors = if (c.corCheia) androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = cs.onPrimary, contentColor = cs.primary) else com.wenes.tema.corBotao(),
+            ) {
+                if (organizando) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = androidx.compose.material3.LocalContentColor.current)
+                else Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(Espaco.m))
+                Text("Organizar agora", modifier = Modifier.weight(1f, fill = false))
+                Spacer(Modifier.width(Espaco.m))
+                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(20.dp))
+            }
+            if (podeDesfazer) TextButton(onClick = desfazer, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Text("Desfazer", color = letra)
+            }
             Spacer(Modifier.height(Espaco.g))
-            // Embaixo: o texto ocupa a largura toda e cresce em linhas conforme o número de pastas.
-            Text(
-                text = when {
-                    r == null -> "Ainda não organizado"
-                    else -> quando(contexto, r.quando) + " · " + c.origens.joinToString { caminhoCurto(it) }
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = letra,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.Schedule, contentDescription = null, tint = letra, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(Espaco.m))
+                Text(
+                    if (r == null) "Ainda não organizado" else quando(contexto, r.quando),
+                    style = MaterialTheme.typography.labelMedium, color = letra, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.width(Espaco.m))
+                Text(
+                    if (c.origens.size == 1) "1 pasta monitorada" else "${c.origens.size} pastas monitoradas",
+                    style = MaterialTheme.typography.labelMedium, color = letra,
+                    modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(letra.copy(alpha = 0.18f)).padding(horizontal = Espaco.g, vertical = Espaco.p),
+                )
+            }
         }
     }
 }
 
+private fun plural(n: Int) = if (n == 1) "1 arquivo" else "$n arquivos"
+
 /** As pastas que já têm arquivos organizados, as mesmas da aba Arquivos, em cartões que rolam de lado. */
 @Composable
-private fun ResumoPorTipo(c: Configuracao, resultado: Resultado?, vm: OrganizadorViewModel, verArquivos: () -> Unit) {
-    val alteracoes by vm.alteracoes.collectAsStateWithLifecycle()
-    val origens by androidx.compose.runtime.produceState(emptyList<OrigemOrganizada>(), c, resultado, alteracoes) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { origensOrganizadas(c) }
-    }
+private fun ResumoPorTipo(origens: List<OrigemOrganizada>, vm: OrganizadorViewModel, verArquivos: () -> Unit) {
     if (origens.isEmpty()) return
     Column {
         Row(Modifier.fillMaxWidth().padding(horizontal = Espaco.p), verticalAlignment = Alignment.CenterVertically) {
@@ -316,36 +329,21 @@ private fun quando(contexto: android.content.Context, t: Long): String {
     }
 }
 
-/** Anel com a parte de cada categoria no último resultado e o total no meio. */
+/** Anel de progresso com a porcentagem organizada no meio. */
 @Composable
-private fun Anel(c: Configuracao, r: Resultado?, letra: androidx.compose.ui.graphics.Color) {
-    // Mesma ordem dos cartões: do maior para o menor, a partir do topo, no sentido horário.
-    val itens = r?.itens.orEmpty().sortedByDescending { it.quantidade }
-    val total = r?.total ?: 0
-    val progresso by animateFloatAsState(if (r == null) 0f else 1f, tween(700), label = "anel")
-    val partes = itens.map { i ->
-        val cor = corCategoria(c.categorias.firstOrNull { it.nome == i.categoria }?.cor ?: COR_OUTROS).second
-        cor to i.quantidade.toFloat() / total.coerceAtLeast(1)
-    }
-    val trilho = letra.copy(alpha = 0.22f)
-    Box(Modifier.size(88.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(88.dp)) {
-            val esp = 10.dp.toPx()
+private fun Anel(pct: Int, letra: androidx.compose.ui.graphics.Color) {
+    val progresso by animateFloatAsState(pct / 100f, tween(700), label = "anel")
+    Box(Modifier.size(92.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(92.dp)) {
+            val esp = 9.dp.toPx()
             val s = Size(size.width - esp, size.height - esp)
             val o = Offset(esp / 2, esp / 2)
-            drawArc(trilho, 0f, 360f, false, o, s, style = Stroke(esp))
-            var inicio = -90f
-            partes.forEach { (cor, fr) ->
-                val varre = 360f * fr * progresso
-                drawArc(cor, inicio, (varre - 3f).coerceAtLeast(0.5f), false, o, s, style = Stroke(esp, cap = StrokeCap.Butt))
-                inicio += varre
-            }
+            drawArc(letra.copy(alpha = 0.25f), 0f, 360f, false, o, s, style = Stroke(esp))
+            drawArc(letra, -90f, 360f * progresso, false, o, s, style = Stroke(esp, cap = StrokeCap.Round))
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("$total", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium,
-                color = letra)
-            Text(if (total == 1) "arquivo" else "arquivos", style = MaterialTheme.typography.labelSmall,
-                color = letra)
+            Text("$pct%", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium, color = letra)
+            Text("organizado", style = MaterialTheme.typography.labelSmall, color = letra)
         }
     }
 }

@@ -3,6 +3,7 @@ package com.organizadorpro
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import com.organizadorpro.ui.theme.comMulish
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
@@ -26,7 +27,13 @@ class MainActivity : ComponentActivity() {
                 cor = config?.corDestaque ?: CorDestaque.AZUL_ACO,
                 cheia = config?.corCheia ?: true,
                 fundo = config?.fundoEscuro ?: com.organizadorpro.data.FundoEscuro.MARINHO,
-            ) { App(vm) }
+            ) {
+                androidx.compose.material3.MaterialTheme(
+                    colorScheme = androidx.compose.material3.MaterialTheme.colorScheme,
+                    shapes = androidx.compose.material3.MaterialTheme.shapes,
+                    typography = androidx.compose.material3.MaterialTheme.typography.comMulish(),
+                ) { App(vm) }
+            }
         }
     }
 }
