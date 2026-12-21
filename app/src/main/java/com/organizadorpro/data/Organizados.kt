@@ -8,6 +8,9 @@ data class PastaOrganizada(val nome: String, val caminho: String, val quantidade
 /** Pasta de origem (Download, DCIM...) com as pastas organizadas que ficaram dentro do destino dela. */
 data class OrigemOrganizada(val titulo: String, val caminho: String, val pastas: List<PastaOrganizada>) {
     val quantidade: Int get() = pastas.sumOf { it.quantidade }
+
+    /** Nome sem o parêntese: "Imagens (DCIM)" vira "Imagens". */
+    val tituloCurto: String get() = titulo.substringBefore(" (")
 }
 
 /** Nome amigável das pastas de sempre do Android, com o nome real entre parênteses. */
@@ -24,11 +27,13 @@ fun tituloDaOrigem(caminho: String): String {
     }
 }
 
-/** O que está em disco agora nas pastas organizadas de cada origem; só entram origens que têm algo. */
+/**
+ * O que está em disco agora nas pastas organizadas, uma entrada por pasta de destino. Origens que guardam no mesmo
+ * destino (WhatsApp indo para Download, por exemplo) aparecem juntas, sem repetir os mesmos arquivos.
+ */
 fun origensOrganizadas(c: Configuracao): List<OrigemOrganizada> {
     val nomes = c.categorias.map { it.nome } + NOME_OUTROS
-    return c.origens.mapNotNull { origem ->
-        val destino = c.destinoDe(origem)
+    return c.origens.map { it to c.destinoDe(it) }.distinctBy { it.second.absolutePath }.mapNotNull { (origem, destino) ->
         val pastas = nomes.mapNotNull { nome ->
             val pasta = File(destino, nome)
             val arquivos = pasta.listFiles()?.filter { it.isFile }.orEmpty()
@@ -37,9 +42,8 @@ fun origensOrganizadas(c: Configuracao): List<OrigemOrganizada> {
                 PastaOrganizada(nome, pasta.absolutePath, arquivos.size, arquivos.sumOf { it.length() }, cat?.icone, cat?.cor ?: -1)
             }
         }
-        if (pastas.isEmpty()) null
-        else OrigemOrganizada(if (destino == File(origem)) tituloDaOrigem(origem) else "Destino (${destino.name})", origem, pastas)
-    }.distinctBy { it.titulo }
+        if (pastas.isEmpty()) null else OrigemOrganizada(tituloDaOrigem(destino.path), origem, pastas)
+    }
 }
 
 fun arquivosDaPasta(caminho: String): List<ArquivoMovido> =

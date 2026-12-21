@@ -286,8 +286,17 @@ private fun ResumoPorTipo(c: Configuracao, resultado: Resultado?, vm: Organizado
                         }
                         Spacer(Modifier.height(Espaco.m))
                         Text("${o.quantidade}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
-                        Text(o.titulo, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(o.tituloCurto, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(tamanho(o.pastas.sumOf { it.bytes }), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        // Os tipos que há dentro da pasta, em ícones pequenos.
+                        Spacer(Modifier.height(Espaco.m))
+                        Row(horizontalArrangement = Arrangement.spacedBy(Espaco.p)) {
+                            o.pastas.take(4).forEach { t ->
+                                val (_, cor) = corCategoria(t.cor)
+                                if (t.icone == null) Icon(ICONE_OUTROS, contentDescription = null, tint = cor, modifier = Modifier.size(16.dp))
+                                else IconeCategoria(t.icone, cor, Modifier.size(16.dp))
+                            }
+                        }
                     }
                 }
             }
