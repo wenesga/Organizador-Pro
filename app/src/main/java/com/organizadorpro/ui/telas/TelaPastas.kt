@@ -193,7 +193,7 @@ fun TelaPastas(c: Configuracao, permissao: Boolean, vm: OrganizadorViewModel, ab
                         // Destino e Tipos num bloco um tom diferente, recuado, para ficar claro que são desta pasta.
                         Column(
                             Modifier.padding(start = Espaco.g, end = Espaco.g, bottom = Espaco.g)
-                                .background(if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surfaceContainerHighest, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)),
+                                .background(if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerHighest, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)),
                         ) {
                             ListItem(
                                 modifier = Modifier.clickable(enabled = permissao) { origemDoDestino = p },

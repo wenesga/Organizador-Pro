@@ -31,7 +31,7 @@ fun <T> Segmentado(opcoes: List<Pair<T, String>>, selecionado: T, modifier: Modi
     Row(
         modifier.fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
-            .background(cs.surfaceContainerLowest)
+            .background(com.wenes.tema.corBaseSeletor())
             .padding(6.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
