@@ -133,7 +133,7 @@ fun App(vm: OrganizadorViewModel = viewModel()) {
     if (aberta) {
         config?.let { TelaConfiguracoes(it, vm) { configAberta = false } }
     } else Scaffold(
-        snackbarHost = { SnackbarHost(snack) },
+        snackbarHost = { SnackbarHost(snack) { BarraDeAviso(it) } },
         bottomBar = {
             val barra = barraInferior
             if (barra != null) barra() else NavigationBar(

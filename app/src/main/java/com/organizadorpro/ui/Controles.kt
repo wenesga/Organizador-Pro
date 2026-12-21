@@ -1,5 +1,6 @@
 package com.organizadorpro.ui
 
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -54,4 +55,18 @@ fun <T> Segmentado(opcoes: List<Pair<T, String>>, selecionado: T, modifier: Modi
             }
         }
     }
+}
+
+/** Aviso de baixo: barra escura nos dois temas, com a ação no tom claro da cor de destaque. */
+@Composable
+fun BarraDeAviso(dados: androidx.compose.material3.SnackbarData) {
+    val cs = MaterialTheme.colorScheme
+    androidx.compose.material3.Snackbar(
+        dados,
+        modifier = Modifier.padding(horizontal = 4.dp),
+        shape = RoundedCornerShape(8.dp),
+        containerColor = Color(0xFF2F3136),
+        contentColor = Color(0xFFF1F2F4),
+        actionColor = if (cs.background.luminance() > 0.5f) cs.inversePrimary else com.wenes.tema.textoDestaque(),
+    )
 }
