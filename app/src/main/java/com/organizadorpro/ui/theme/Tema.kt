@@ -22,13 +22,13 @@ object Espaco {
 private val CoresEscuro = listOf(
     Color(0xFF1A2440) to Color(0xFF8FB0FF), Color(0xFF33241A) to Color(0xFFFFB784),
     Color(0xFF2A1F38) to Color(0xFFD3A8FF), Color(0xFF2E2A16) to Color(0xFFF2D36B),
-    Color(0xFF163028) to Color(0xFF7FE3BD), Color(0xFF331B22) to Color(0xFFFF9DB3),
+    Color(0xFF163028) to Color(0xFF7FE3BD), Color(0xFF232E18) to Color(0xFFB9DC82),
     Color(0xFF162A33) to Color(0xFF7FD3F2), Color(0xFF26261F) to Color(0xFFCFCBB0),
 )
 private val CoresClaro = listOf(
     Color(0xFFE3EBFF) to Color(0xFF2F5BD3), Color(0xFFFFE9DB) to Color(0xFFB4561A),
     Color(0xFFF1E5FF) to Color(0xFF7A3FC0), Color(0xFFFBF1CC) to Color(0xFF85690A),
-    Color(0xFFDDF5EB) to Color(0xFF137A55), Color(0xFFFFE1E8) to Color(0xFFB02A4D),
+    Color(0xFFDDF5EB) to Color(0xFF137A55), Color(0xFFE9F5D6) to Color(0xFF4A7317),
     Color(0xFFDCF1FA) to Color(0xFF14708F), Color(0xFFEDEBE2) to Color(0xFF5F5B45),
 )
 val QTD_CORES = CoresEscuro.size
