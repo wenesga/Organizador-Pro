@@ -129,7 +129,7 @@ internal fun CartaoResumo(
                 Icon(Icons.Outlined.Schedule, contentDescription = null, tint = apoio, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(Espaco.m))
                 Text(
-                    if (conferencia == null) "Ainda não organizado" else quando(contexto, conferencia),
+                    if (conferencia == null) "Nunca" else quando(contexto, conferencia),
                     style = MaterialTheme.typography.labelMedium, color = apoio, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.width(Espaco.m))
