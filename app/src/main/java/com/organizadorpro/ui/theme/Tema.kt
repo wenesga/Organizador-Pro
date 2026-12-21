@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.unit.dp
 
 
@@ -43,3 +44,14 @@ fun corCategoria(indice: Int): Pair<Color, Color> {
     return (if (escuro) CoresEscuro else CoresClaro)[indice % QTD_CORES]
 }
 
+/** Claridade igual para todas as cores do anel e quanto da força de cada uma fica, no Oklab. */
+private const val CLARIDADE_NO_ANEL = 0.66f
+private const val FORCA_NO_ANEL = 0.6f
+
+/** Cor da categoria em versão fosca, para o anel: mostra o tipo sem chamar mais atenção que o botão. */
+@Composable
+@ReadOnlyComposable
+fun corNoAnel(indice: Int): Color {
+    val c = corCategoria(indice).second.convert(ColorSpaces.Oklab)
+    return Color(CLARIDADE_NO_ANEL, c.green * FORCA_NO_ANEL, c.blue * FORCA_NO_ANEL, 1f, ColorSpaces.Oklab).convert(ColorSpaces.Srgb)
+}

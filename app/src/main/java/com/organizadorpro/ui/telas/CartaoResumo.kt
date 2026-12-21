@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.organizadorpro.data.Configuracao
 import com.organizadorpro.data.EstadoDoDisco
 import com.organizadorpro.data.PastaOrganizada
-import com.organizadorpro.ui.theme.corCategoria
+import com.organizadorpro.ui.theme.corNoAnel
 import androidx.compose.foundation.shape.CircleShape
 import com.organizadorpro.ui.theme.Espaco
 import com.wenes.tema.CartaoPadrao
@@ -150,7 +150,7 @@ internal fun CartaoResumo(
 @Composable
 private fun Anel(pct: Int?, tipos: List<PastaOrganizada>, total: Int, letra: Color, arco: Color, disco: Boolean) {
     val progresso by animateFloatAsState(if (pct == null) 0f else 1f, tween(700), label = "anel")
-    val partes = if (pct == null) emptyList() else tipos.map { corCategoria(it.cor).second to it.quantidade.toFloat() / total }
+    val partes = if (pct == null) emptyList() else tipos.map { corNoAnel(it.cor) to it.quantidade.toFloat() / total }
     val texto = if (disco) MaterialTheme.colorScheme.onSurface else letra
     val trilho = if (disco) MaterialTheme.colorScheme.surfaceContainerHighest else arco.copy(alpha = 0.25f)
     val fundo = if (disco) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent
