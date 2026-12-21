@@ -28,7 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.AutoAwesome
+import com.wenes.tema.IconeAutomatica
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -138,7 +138,7 @@ fun TelaConfiguracoes(c: Configuracao, vm: OrganizadorViewModel, voltar: () -> U
                                     .semantics { contentDescription = cor.rotulo; selected = marcada },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                if (cor == CorDestaque.AUTOMATICA) Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = sobre)
+                                if (cor == CorDestaque.AUTOMATICA) IconeAutomatica(escuro)
                             }
                         }
                     }
