@@ -1,3 +1,4 @@
+// Moldura do app: abas, barra de baixo, avisos e a entrada em Configurações.
 package com.organizadorpro.ui
 
 import android.Manifest
@@ -49,6 +50,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.organizadorpro.ui.telas.TelaCategorias
@@ -69,21 +73,26 @@ fun App(vm: OrganizadorViewModel = viewModel()) {
     var aba by rememberSaveable { mutableStateOf(Aba.INICIO) }
     val snack = remember { SnackbarHostState() }
     val config by vm.config.collectAsStateWithLifecycle()
-    val resultado by vm.resultado.collectAsStateWithLifecycle()
+    val historico by vm.historico.collectAsStateWithLifecycle()
     val permissao by vm.permissao.collectAsStateWithLifecycle()
     val organizando by vm.organizando.collectAsStateWithLifecycle()
-    val espaco by vm.espaco.collectAsStateWithLifecycle()
+    val disco by vm.disco.collectAsStateWithLifecycle()
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.conferirPermissao() }
+    // Arquivo que acabou de chegar só entra na conta depois de um minuto: com o app aberto, confere de novo.
+    val ciclo = LocalLifecycleOwner.current
+    LaunchedEffect(disco?.recentes) {
+        if (disco?.recentes == true) ciclo.repeatOnLifecycle(Lifecycle.State.RESUMED) { while (true) { delay(60_000); vm.lerDeNovo() } }
+    }
     LaunchedEffect(Unit) {
         vm.avisos.collect { a ->
             val r = snack.showSnackbar(
                 message = a.texto,
-                actionLabel = if (a.desfazer) "Desfazer" else null,
+                actionLabel = if (a.desfazer != null) "Desfazer" else null,
                 // Curto: o Desfazer também fica no cartão do Início, então o aviso não precisa durar.
                 duration = SnackbarDuration.Short,
             )
-            if (r == SnackbarResult.ActionPerformed) vm.desfazer()
+            if (r == SnackbarResult.ActionPerformed) a.desfazer?.let(vm::desfazer)
         }
     }
 
@@ -162,10 +171,10 @@ fun App(vm: OrganizadorViewModel = viewModel()) {
             flingBehavior = PagerDefaults.flingBehavior(state = paginas, snapPositionalThreshold = 0.25f),
         ) { pagina ->
             when (Aba.entries[pagina]) {
-                Aba.INICIO -> TelaInicio(c, resultado, permissao, organizando, vm, { mudar(Aba.ARQUIVOS) }) { configAberta = true }
-                Aba.CATEGORIAS -> TelaCategorias(c, espaco, vm) { configAberta = true }
+                Aba.INICIO -> TelaInicio(c, historico, disco, permissao, organizando, vm, { mudar(Aba.ARQUIVOS) }) { configAberta = true }
+                Aba.CATEGORIAS -> TelaCategorias(c, disco, vm) { configAberta = true }
                 Aba.PASTAS -> TelaPastas(c, permissao, vm) { configAberta = true }
-                Aba.ARQUIVOS -> TelaArquivos(c, aba == Aba.ARQUIVOS, vm, { deslizeLivre = !it }, { barraInferior = it }, { configAberta = true })
+                Aba.ARQUIVOS -> TelaArquivos(disco, aba == Aba.ARQUIVOS, vm, { deslizeLivre = !it }, { barraInferior = it }, { configAberta = true })
             }
         }
     }

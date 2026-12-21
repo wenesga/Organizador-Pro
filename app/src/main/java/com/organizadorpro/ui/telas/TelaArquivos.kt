@@ -1,3 +1,4 @@
+// Aba Arquivos: navega pelas pastas organizadas que estão no disco.
 package com.organizadorpro.ui.telas
 
 import com.wenes.tema.CartaoPadrao
@@ -39,12 +40,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.organizadorpro.data.ArquivoMovido
-import com.organizadorpro.data.Configuracao
+import com.organizadorpro.data.EstadoDoDisco
 import com.organizadorpro.data.ItemResultado
-import com.organizadorpro.data.OrigemOrganizada
 import com.organizadorpro.data.arquivosDaPasta
-import com.organizadorpro.data.origensOrganizadas
 import com.organizadorpro.ui.IconeCategoria
 import com.organizadorpro.ui.OrganizadorViewModel
 import com.organizadorpro.ui.tamanho
@@ -59,14 +57,11 @@ import kotlinx.coroutines.withContext
  * (com selecionar, renomear e excluir). O que foi movido agora fica no Início.
  */
 @Composable
-fun TelaArquivos(c: Configuracao, ativa: Boolean, vm: OrganizadorViewModel, bloquearDeslize: (Boolean) -> Unit, aoBarra: ((@Composable () -> Unit)?) -> Unit = {}, abrirConfig: () -> Unit = {}) {
+fun TelaArquivos(disco: EstadoDoDisco?, ativa: Boolean, vm: OrganizadorViewModel, bloquearDeslize: (Boolean) -> Unit, aoBarra: ((@Composable () -> Unit)?) -> Unit = {}, abrirConfig: () -> Unit = {}) {
     var origemSel by rememberSaveable { mutableStateOf<String?>(null) }
     var pastaSel by rememberSaveable { mutableStateOf<String?>(null) }
     var selecionando by remember { mutableStateOf(false) }
-    val alteracoes by vm.alteracoes.collectAsStateWithLifecycle()
-    val origens by produceState(emptyList<OrigemOrganizada>(), c, alteracoes) {
-        value = withContext(Dispatchers.IO) { origensOrganizadas(c) }
-    }
+    val origens = disco?.origens.orEmpty()
     val origem = origens.firstOrNull { it.caminho == origemSel }
     val pasta = origem?.pastas?.firstOrNull { it.caminho == pastaSel }
 
@@ -138,15 +133,18 @@ fun TelaArquivos(c: Configuracao, ativa: Boolean, vm: OrganizadorViewModel, bloq
         val transparente = ListItemDefaults.colors(containerColor = Color.Transparent)
         when {
             pasta != null -> {
-                val arquivos by produceState(emptyList<ArquivoMovido>(), pasta.caminho, alteracoes) {
-                    value = withContext(Dispatchers.IO) { arquivosDaPasta(pasta.caminho) }
+                val item by produceState(ItemResultado(pasta.nome, 0, 0L), pasta.caminho, disco?.versao) {
+                    value = withContext(Dispatchers.IO) {
+                        val arquivos = arquivosDaPasta(pasta.caminho)
+                        ItemResultado(pasta.nome, arquivos.size, arquivos.sumOf { File(it.caminho).length() }, arquivos)
+                    }
                 }
                 ListaOrganizados(
-                    item = ItemResultado(pasta.nome, arquivos.size, arquivos.sumOf { File(it.pasta, it.nome).length() }, arquivos),
-                    excluir = { a -> vm.excluirArquivos(pasta.nome, a) },
-                    renomear = { a, n -> vm.renomearArquivo(pasta.nome, a, n) },
+                    item = item,
+                    excluir = vm::excluirArquivos,
+                    renomear = vm::renomearArquivo,
                     copiar = vm::copiarArquivos,
-                    mover = { a, d -> vm.moverArquivos(pasta.nome, a, d) },
+                    mover = vm::moverArquivos,
                     fechar = null,
                     cabecalhoDaAba = cabecalho,
                     aoBarraInferior = if (ativa) aoBarra else ({ _ -> }),
@@ -173,7 +171,7 @@ fun TelaArquivos(c: Configuracao, ativa: Boolean, vm: OrganizadorViewModel, bloq
                 }
             }
             else -> LazyColumn(contentPadding = PaddingValues(Espaco.gg), verticalArrangement = Arrangement.spacedBy(Espaco.m)) {
-                if (origens.isEmpty()) item {
+                if (disco == null) Unit else if (origens.isEmpty()) item {
                     Text(
                         "Nada organizado ainda",
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -1,15 +1,20 @@
+// Estado do app para as telas e as ações que elas pedem.
 package com.organizadorpro.ui
 
 import android.app.Application
 import android.os.Environment
+import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.organizadorpro.data.Categoria
 import com.organizadorpro.data.Configuracao
-import com.organizadorpro.data.NOME_OUTROS
-import com.organizadorpro.data.Organizador
+import com.organizadorpro.data.ArquivoMovido
+import com.organizadorpro.data.EstadoDoDisco
+import com.organizadorpro.data.Historico
 import com.organizadorpro.data.Repositorio
-import com.organizadorpro.data.Resultado
+import com.organizadorpro.data.RepositorioHistorico
+import com.organizadorpro.data.Servico
+import com.organizadorpro.data.lerDisco
 import com.organizadorpro.data.configuracaoPadrao
 import com.organizadorpro.work.Agendador
 import com.organizadorpro.work.notificar
@@ -19,28 +24,42 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
 import java.util.UUID
 
 class OrganizadorViewModel(app: Application) : AndroidViewModel(app) {
 
     private val repo = Repositorio(app)
+    private val servico = Servico(app)
 
     val config: StateFlow<Configuracao?> = repo.configuracao.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    val resultado: StateFlow<Resultado?> = repo.resultado.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val historico: StateFlow<Historico> =
+        RepositorioHistorico(app).historico.stateIn(viewModelScope, SharingStarted.Eagerly, Historico())
 
     private val _permissao = MutableStateFlow(Environment.isExternalStorageManager())
     val permissao = _permissao.asStateFlow()
 
-    /** Sobe a cada mudança no disco feita pelo app, para a aba Arquivos recarregar. */
-    private val _alteracoes = MutableStateFlow(0)
-    val alteracoes = _alteracoes.asStateFlow()
+    /** Sobe a cada pedido para ler o disco de novo. */
+    private val leituras = MutableStateFlow(0L)
+
+    /** O que está no disco agora; nulo até a primeira leitura. Lê de novo quando muda o que se organiza, o histórico ou o próprio disco. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val disco: StateFlow<EstadoDoDisco?> = combine(
+        repo.configuracao.distinctUntilChangedBy {
+            listOf(it.categorias, it.origens, it.destinosDasOrigens, it.tiposDasOrigens, it.incluirSubpastas)
+        },
+        historico, leituras,
+    ) { c, _, _ -> c }
+        .mapLatest { c -> lerDisco(c, SystemClock.elapsedRealtimeNanos()) }
+        .flowOn(Dispatchers.IO)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** Pasta de origem que a aba Arquivos deve abrir (pedida pelo Início); a aba zera depois de abrir. */
     val abrirOrigem = MutableStateFlow<String?>(null)
@@ -48,190 +67,66 @@ class OrganizadorViewModel(app: Application) : AndroidViewModel(app) {
     private val _organizando = MutableStateFlow(false)
     val organizando = _organizando.asStateFlow()
 
-    /** Espaço ocupado hoje por cada categoria, nas pastas de destino. */
-    private val _espaco = MutableStateFlow<Map<String, Long>>(emptyMap())
-    val espaco = _espaco.asStateFlow()
-
-    /** Aviso na parte de baixo; com [desfazer], mostra o botão Desfazer. */
-    data class Aviso(val texto: String, val desfazer: Boolean = false)
+    /** Aviso na parte de baixo; com [desfazer] (a organização que ele devolve), mostra o botão Desfazer. */
+    data class Aviso(val texto: String, val desfazer: String? = null)
 
     private val _avisos = Channel<Aviso>(Channel.BUFFERED)
     val avisos = _avisos.receiveAsFlow()
 
-    /** Há uma organização que dá para desfazer? Confere de novo sempre que o resultado muda. */
-    val podeDesfazer: StateFlow<Boolean> = repo.resultado
-        .map { Organizador(app).temDesfazer() }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    init {
+        viewModelScope.launch { Agendador.garantir(app, repo.config()) }
+    }
+
+    fun lerDeNovo() { leituras.value++ }
 
     fun conferirPermissao() {
         _permissao.value = Environment.isExternalStorageManager()
-        medirEspaco()
+        lerDeNovo()
     }
 
-    fun organizar() {
-        if (_organizando.value) return
+    /** Roda [acao] nos arquivos, mostra o aviso que ela devolver e lê o disco de novo. */
+    private fun mexer(acao: suspend () -> Aviso) {
         viewModelScope.launch {
-            _organizando.value = true
-            val c = repo.config()
-            val r = withContext(Dispatchers.IO) { Organizador(getApplication()).organizar(c) }
-            repo.salvarResultado(r)
-            _alteracoes.value++
-            _organizando.value = false
-            _avisos.send(
-                when (r.total) {
-                    0 -> Aviso("Nada para organizar")
-                    1 -> Aviso("1 arquivo organizado", desfazer = true)
-                    else -> Aviso("${r.total} arquivos organizados", desfazer = true)
-                },
-            )
-            if (c.notificar && r.total > 0) notificar(getApplication(), r.total)
-            medirEspaco()
+            val aviso = runCatching { acao() }.getOrElse { Aviso("Não foi possível concluir") }
+            lerDeNovo()
+            _avisos.send(aviso)
         }
     }
 
-    fun desfazer() {
-        if (_organizando.value) return
-        viewModelScope.launch {
-            _organizando.value = true
-            val c = repo.config()
-            val n = withContext(Dispatchers.IO) { Organizador(getApplication()).desfazer(c) }
-            repo.limparResultado()
-            _alteracoes.value++
-            _organizando.value = false
-            _avisos.send(Aviso(if (n == 1) "1 arquivo voltou" else "$n arquivos voltaram"))
-            medirEspaco()
+    private fun organizando(acao: suspend () -> Aviso) {
+        if (_organizando.value || !_permissao.value) return
+        _organizando.value = true
+        mexer { try { acao() } finally { _organizando.value = false } }
+    }
+
+    fun organizar() = organizando {
+        val o = servico.organizar()
+        if (o.total > 0 && repo.config().notificar) notificar(getApplication(), o.total)
+        if (o.total == 0) Aviso("Nada para organizar") else Aviso(contar(o.total, "organizado"), desfazer = o.id)
+    }
+
+    fun desfazer(id: String) = organizando {
+        val (voltaram, faltam) = servico.desfazer(id)
+        when {
+            faltam > 0 -> Aviso(if (faltam == 1) "1 arquivo não voltou" else "$faltam arquivos não voltaram", desfazer = id)
+            voltaram == 0 -> Aviso("Nenhum arquivo voltou")
+            else -> Aviso(if (voltaram == 1) "1 arquivo voltou" else "$voltaram arquivos voltaram")
         }
     }
 
-    /** Apaga os arquivos escolhidos na lista do resultado e tira eles da contagem. */
-    fun excluirArquivos(categoria: String, arquivos: List<com.organizadorpro.data.ArquivoMovido>) {
-        if (arquivos.isEmpty()) return
-        viewModelScope.launch {
-            val r = repo.resultado.first()
-            val apagados = withContext(Dispatchers.IO) {
-                arquivos.mapNotNull { a ->
-                    val f = File(a.pasta, a.nome)
-                    val t = f.length()
-                    if (!f.exists() || f.delete()) a to t else null
-                }.also { l ->
-                    android.media.MediaScannerConnection.scanFile(
-                        getApplication(), l.map { File(it.first.pasta, it.first.nome).absolutePath }.toTypedArray(), null, null,
-                    )
-                }
-            }
-            val nomes = apagados.map { it.first }.toSet()
-            val bytes = apagados.sumOf { it.second }
-            if (r != null) {
-            val itens = r.itens.map {
-                if (it.categoria != categoria) it
-                else it.copy(quantidade = it.quantidade - nomes.size, bytes = it.bytes - bytes, arquivos = it.arquivos.filter { a -> a !in nomes })
-            }.filter { it.quantidade > 0 }
-            if (itens.isEmpty()) repo.limparResultado() else repo.salvarResultado(r.copy(itens = itens))
-            }
-            _alteracoes.value++
-            val n = apagados.size
-            _avisos.send(Aviso(if (n == 1) "1 arquivo excluído" else "$n arquivos excluídos"))
-            medirEspaco()
-        }
-    }
+    private fun contar(n: Int, feito: String) = if (n == 1) "1 arquivo $feito" else "$n arquivos ${feito}s"
 
-    /** Copia os arquivos para outra pasta; nome repetido vira "nome (1)". */
-    fun copiarArquivos(arquivos: List<com.organizadorpro.data.ArquivoMovido>, destino: String) {
-        if (arquivos.isEmpty()) return
-        viewModelScope.launch {
-            val n = withContext(Dispatchers.IO) {
-                val d = File(destino).apply { mkdirs() }
-                val novos = mutableListOf<String>()
-                val feitos = arquivos.count { a ->
-                    runCatching {
-                        val alvo = com.organizadorpro.data.nomeLivre(File(d, a.nome))
-                        File(a.pasta, a.nome).copyTo(alvo)
-                        novos += alvo.absolutePath
-                    }.isSuccess
-                }
-                android.media.MediaScannerConnection.scanFile(getApplication(), novos.toTypedArray(), null, null)
-                feitos
-            }
-            _alteracoes.value++
-            _avisos.send(Aviso(if (n == 1) "1 arquivo copiado" else "$n arquivos copiados"))
-        }
-    }
-
-    /** Move os arquivos para outra pasta e tira eles da contagem do resultado. */
-    fun moverArquivos(categoria: String, arquivos: List<com.organizadorpro.data.ArquivoMovido>, destino: String) {
-        if (arquivos.isEmpty()) return
-        viewModelScope.launch {
-            val r = repo.resultado.first()
-            val movidos = withContext(Dispatchers.IO) {
-                val d = File(destino).apply { mkdirs() }
-                val tocados = mutableListOf<String>()
-                arquivos.mapNotNull { a ->
-                    val de = File(a.pasta, a.nome)
-                    if (de.parentFile?.absolutePath == d.absolutePath) return@mapNotNull null
-                    val alvo = com.organizadorpro.data.nomeLivre(File(d, a.nome))
-                    val t = de.length()
-                    val ok = de.renameTo(alvo) || runCatching { de.copyTo(alvo); de.delete() }.getOrDefault(false)
-                    if (ok) { tocados += de.absolutePath; tocados += alvo.absolutePath; a to t } else null
-                }.also { android.media.MediaScannerConnection.scanFile(getApplication(), tocados.toTypedArray(), null, null) }
-            }
-            val nomes = movidos.map { it.first }.toSet()
-            val bytes = movidos.sumOf { it.second }
-            if (r != null) {
-                val itens = r.itens.map {
-                    if (it.categoria != categoria) it
-                    else it.copy(quantidade = it.quantidade - nomes.size, bytes = it.bytes - bytes, arquivos = it.arquivos.filter { a -> a !in nomes })
-                }.filter { it.quantidade > 0 }
-                if (itens.isEmpty()) repo.limparResultado() else repo.salvarResultado(r.copy(itens = itens))
-            }
-            _alteracoes.value++
-            val n = movidos.size
-            _avisos.send(Aviso(if (n == 1) "1 arquivo movido" else "$n arquivos movidos"))
-            medirEspaco()
-        }
-    }
-
-    /** Renomeia um arquivo da lista do resultado, no disco e no registro. */
-    fun renomearArquivo(categoria: String, antigo: com.organizadorpro.data.ArquivoMovido, novoNome: String) {
-        viewModelScope.launch {
-            val r = repo.resultado.first()
-            val de = File(antigo.pasta, antigo.nome)
-            val para = File(antigo.pasta, novoNome)
-            val ok = withContext(Dispatchers.IO) {
-                if (para.exists() || !de.renameTo(para)) false else {
-                    Organizador(getApplication()).renomearNoRegistro(de.absolutePath, para.absolutePath)
-                    android.media.MediaScannerConnection.scanFile(getApplication(), arrayOf(de.absolutePath, para.absolutePath), null, null)
-                    true
-                }
-            }
-            if (!ok) { _avisos.send(Aviso("Não foi possível renomear")); return@launch }
-            if (r != null) {
-                val itens = r.itens.map {
-                    if (it.categoria != categoria) it
-                    else it.copy(arquivos = it.arquivos.map { a -> if (a == antigo) a.copy(nome = novoNome) else a })
-                }
-                repo.salvarResultado(r.copy(itens = itens))
-            }
-            _alteracoes.value++
-            _avisos.send(Aviso("Arquivo renomeado"))
-        }
-    }
-
-    fun medirEspaco() {
-        viewModelScope.launch {
-            val c = repo.config()
-            _espaco.value = withContext(Dispatchers.IO) {
-                val destinos = c.origens.map { c.destinoDe(it).absolutePath }.distinct()
-                (c.categorias.map { it.nome } + NOME_OUTROS).associateWith { nome ->
-                    destinos.sumOf { d -> File(d, nome).listFiles()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L }
-                }
-            }
-        }
-    }
+    fun excluirArquivos(l: List<ArquivoMovido>) = mexer { Aviso(contar(servico.excluir(l), "excluído")) }
+    fun copiarArquivos(l: List<ArquivoMovido>, destino: String) = mexer { Aviso(contar(servico.copiar(l, destino), "copiado")) }
+    fun moverArquivos(l: List<ArquivoMovido>, destino: String) = mexer { Aviso(contar(servico.mover(l, destino), "movido")) }
+    fun renomearArquivo(a: ArquivoMovido, novoNome: String) =
+        mexer { Aviso(if (servico.renomear(a, novoNome)) "Arquivo renomeado" else "Não foi possível renomear") }
 
     private fun alterar(aviso: String? = null, mudanca: (Configuracao) -> Configuracao) {
         viewModelScope.launch {
-            repo.alterar(mudanca)
-            Agendador.atualizar(getApplication(), repo.config())
+            val (antes, depois) = repo.alterar(mudanca)
+            fun horario(c: Configuracao) = Triple(c.automatico, c.hora, c.minuto)
+            if (horario(antes) != horario(depois)) Agendador.atualizar(getApplication(), depois)
             aviso?.let { _avisos.send(Aviso(it)) }
         }
     }

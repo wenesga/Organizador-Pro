@@ -67,4 +67,7 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work)
     implementation(project(":tema"))
+    testImplementation(libs.junit)
+    // O org.json do Android não roda nos testes do computador.
+    testImplementation(libs.json)
 }

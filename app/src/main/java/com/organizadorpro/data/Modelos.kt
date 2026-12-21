@@ -1,3 +1,4 @@
+// Modelos do app: categorias, configuração e o que cada organização moveu.
 package com.organizadorpro.data
 
 /** Uma categoria: os arquivos com estas extensões vão para a subpasta [nome]. */
@@ -45,8 +46,10 @@ typealias ModoTema = com.wenes.tema.ModoTema
 typealias CorDestaque = com.wenes.tema.CorDestaque
 typealias FundoEscuro = com.wenes.tema.FundoEscuro
 
-/** Arquivo movido na última organização: o nome que ficou e a pasta onde está. */
-data class ArquivoMovido(val nome: String, val pasta: String)
+/** Arquivo organizado: o nome e a pasta onde está agora e, se veio de uma organização, o caminho de [origem]. */
+data class ArquivoMovido(val nome: String, val pasta: String, val origem: String = "") {
+    val caminho: String get() = "$pasta/$nome"
+}
 
 data class ItemResultado(
     val categoria: String,
@@ -55,20 +58,12 @@ data class ItemResultado(
     val arquivos: List<ArquivoMovido> = emptyList(),
 )
 
-/** Quantos nomes por categoria ficam guardados; o resto só entra na contagem. */
-const val LIMITE_LISTA = 300
-
-data class Resultado(val quando: Long, val itens: List<ItemResultado>) {
-    val total: Int get() = itens.sumOf { it.quantidade }
-    val bytes: Long get() = itens.sumOf { it.bytes }
-}
-
 const val NOME_OUTROS = "Outros"
 /** Id de Outros nos tipos de cada origem (Outros não é uma categoria guardada). */
 const val ID_OUTROS = "outros"
 
-val PASTA_DOWNLOAD: String =
-    android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS).absolutePath
+val PASTA_DOWNLOAD: String
+    get() = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS).absolutePath
 
 fun categoriasPadrao(): List<Categoria> = listOf(
     Categoria("imagens", "Imagens", listOf("jpg", "jpeg", "png", "webp", "gif", "heic", "bmp", "psd", "raw", "arw"), "imagem", 0),

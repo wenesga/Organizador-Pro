@@ -1,3 +1,4 @@
+// Tela Categorias: espaço usado, os cartões das categorias e a edição de cada uma.
 package com.organizadorpro.ui.telas
 
 import com.wenes.tema.CartaoPadrao
@@ -59,19 +60,20 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import com.organizadorpro.data.Categoria
 import com.organizadorpro.data.Configuracao
+import com.organizadorpro.data.EstadoDoDisco
+import com.organizadorpro.data.PastaOrganizada
 import com.organizadorpro.data.NOME_OUTROS
 import com.organizadorpro.ui.ICONES
 import com.organizadorpro.ui.IconeCategoria
 import com.organizadorpro.ui.OrganizadorViewModel
 import com.organizadorpro.ui.icone
 import com.organizadorpro.ui.tamanho
-import com.organizadorpro.ui.theme.COR_OUTROS
 import com.organizadorpro.ui.theme.Espaco
 import com.organizadorpro.ui.theme.QTD_CORES
 import com.organizadorpro.ui.theme.corCategoria
 
 @Composable
-fun TelaCategorias(c: Configuracao, espaco: Map<String, Long>, vm: OrganizadorViewModel, abrirConfig: () -> Unit = {}) {
+fun TelaCategorias(c: Configuracao, disco: EstadoDoDisco?, vm: OrganizadorViewModel, abrirConfig: () -> Unit = {}) {
     var editando by remember { mutableStateOf<Categoria?>(null) }
     var menu by remember { mutableStateOf(false) }
 
@@ -104,7 +106,7 @@ fun TelaCategorias(c: Configuracao, espaco: Map<String, Long>, vm: OrganizadorVi
                     }
                 }
             }
-            item(span = { GridItemSpan(maxLineSpan) }) { BarraEspaco(c, espaco) }
+            item(span = { GridItemSpan(maxLineSpan) }) { BarraEspaco(disco?.porTipo.orEmpty()) }
             items(c.categorias, key = { it.id }) { k ->
                 val (fundo, destaque) = corCategoria(k.cor)
                 CartaoPadrao(cor = fundo, aoTocar = { editando = k }) {
@@ -149,16 +151,16 @@ private fun resumoExtensoes(ext: List<String>): String =
     if (ext.size <= 3) ext.joinToString() else ext.take(3).joinToString() + " +${ext.size - 3}"
 
 @Composable
-private fun BarraEspaco(c: Configuracao, espaco: Map<String, Long>) {
-    val total = espaco.values.sum()
+private fun BarraEspaco(tipos: List<PastaOrganizada>) {
+    val total = tipos.sumOf { it.bytes }
     CartaoPadrao {
         Column(Modifier.fillMaxWidth().padding(Espaco.gg)) {
             Text("Espaço organizado", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(Espaco.m))
             Row(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
-                if (total > 0) espaco.filterValues { it > 0 }.forEach { (nome, b) ->
-                    val cor = corCategoria(c.categorias.firstOrNull { it.nome == nome }?.cor ?: COR_OUTROS).second
-                    Box(Modifier.weight(b.toFloat()).fillMaxSize().background(if (MaterialTheme.colorScheme.background.luminance() > 0.5f) cor.copy(alpha = 0.55f) else cor))
+                if (total > 0) tipos.filter { it.bytes > 0 }.forEach { p ->
+                    val cor = corCategoria(p.cor).second
+                    Box(Modifier.weight(p.bytes.toFloat()).fillMaxSize().background(if (MaterialTheme.colorScheme.background.luminance() > 0.5f) cor.copy(alpha = 0.55f) else cor))
                 }
             }
             Spacer(Modifier.height(Espaco.m))

@@ -1,10 +1,10 @@
+// Tela Início: cartão principal, pastas organizadas, organização automática e atividade recente.
 package com.organizadorpro.ui.telas
 
 import com.wenes.tema.CartaoPadrao
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import android.text.format.DateUtils
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Settings
@@ -35,9 +34,7 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,28 +44,27 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.organizadorpro.data.Configuracao
-import com.organizadorpro.data.origensOrganizadas
 import com.organizadorpro.data.OrigemOrganizada
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
-import com.organizadorpro.data.idDoTipo
-import com.organizadorpro.data.Resultado
+import com.organizadorpro.data.EstadoDoDisco
+import com.organizadorpro.data.Historico
 import com.organizadorpro.ui.CaixaDialogo
 import com.organizadorpro.ui.ICONE_OUTROS
 import com.organizadorpro.ui.IconeCategoria
 import com.organizadorpro.ui.OrganizadorViewModel
 import com.organizadorpro.ui.icone
 import com.organizadorpro.ui.tamanho
-import com.organizadorpro.ui.theme.COR_OUTROS
 import com.organizadorpro.ui.theme.Espaco
 import com.organizadorpro.ui.theme.corCategoria
 
 @Composable
 fun TelaInicio(
     c: Configuracao,
-    resultado: Resultado?,
+    historico: Historico,
+    disco: EstadoDoDisco?,
     permissao: Boolean,
     organizando: Boolean,
     vm: OrganizadorViewModel,
@@ -76,25 +72,7 @@ fun TelaInicio(
     abrirConfig: () -> Unit,
 ) {
     var escolherHora by rememberSaveable { mutableStateOf(false) }
-    var aberta by rememberSaveable { mutableStateOf<String?>(null) }
-    val itens = resultado?.itens.orEmpty().sortedByDescending { it.quantidade }
-    // Conta de novo sempre que o app volta para a frente (arquivo baixado com o app aberto).
-    var voltas by remember { mutableStateOf(0) }
-    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { voltas++; onPauseOrDispose { } }
-    val alteracoes by vm.alteracoes.collectAsStateWithLifecycle()
-    // Arquivos soltos nas origens: o que o Organizar vai mover.
-    val soltos by androidx.compose.runtime.produceState(0, c, resultado, voltas) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            c.origens.sumOf { o ->
-                val tipos = c.tiposDe(o)
-                java.io.File(o).listFiles()?.count { it.isFile && !it.name.startsWith(".") && (tipos == null || c.idDoTipo(it.name) in tipos) } ?: 0
-            }
-        }
-    }
-    // O que já está organizado, por pasta de destino.
-    val origens by androidx.compose.runtime.produceState(emptyList<OrigemOrganizada>(), c, resultado, alteracoes) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { origensOrganizadas(c) }
-    }
+    val origens = disco?.origens.orEmpty()
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(150.dp),
@@ -113,8 +91,7 @@ fun TelaInicio(
         }
         if (!permissao) item(span = { GridItemSpan(maxLineSpan) }) { CartaoPermissao() }
         item(span = { GridItemSpan(maxLineSpan) }) {
-            val podeDesfazer by vm.podeDesfazer.collectAsStateWithLifecycle()
-            CartaoResumo(c, resultado, soltos, origens.sumOf { it.quantidade }, permissao, organizando, vm::organizar, podeDesfazer && !organizando, vm::desfazer)
+            CartaoResumo(c, disco, historico.conferencia, permissao, organizando, vm::organizar, historico.idDesfazer?.let { id -> { vm.desfazer(id) } })
         }
         item(span = { GridItemSpan(maxLineSpan) }) { ResumoPorTipo(origens, vm, verArquivos) }
         item(span = { GridItemSpan(maxLineSpan) }) {
@@ -138,49 +115,10 @@ fun TelaInicio(
                 }
             }
         }
-        // Atividade recente: o que a última organização moveu; a próxima organização substitui.
-        if (resultado != null) item(span = { GridItemSpan(maxLineSpan) }) {
-            val contexto = LocalContext.current
-            Column {
-                Text("Atividade recente", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = Espaco.p, bottom = Espaco.m))
-                CartaoPadrao(modifier = Modifier.fillMaxWidth()) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = Espaco.gg, vertical = Espaco.g), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                        }
-                        Spacer(Modifier.width(Espaco.g))
-                        Column(Modifier.weight(1f)) {
-                            Text("Organização concluída", style = MaterialTheme.typography.bodyMedium)
-                            Text(quando(contexto, resultado.quando) + " · " + plural(resultado.total), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                    itens.forEach { i ->
-                        com.organizadorpro.ui.Divisor()
-                        val cat = c.categorias.firstOrNull { it.nome == i.categoria }
-                        val (fundo, destaque) = corCategoria(cat?.cor ?: COR_OUTROS)
-                        Row(
-                            Modifier.fillMaxWidth().clickable(enabled = i.arquivos.isNotEmpty()) { aberta = i.categoria }.padding(horizontal = Espaco.gg, vertical = Espaco.g),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).background(fundo), contentAlignment = Alignment.Center) {
-                                if (cat == null) Icon(ICONE_OUTROS, contentDescription = null, tint = destaque) else IconeCategoria(cat.icone, destaque, fundo = fundo)
-                            }
-                            Spacer(Modifier.width(Espaco.g))
-                            Column(Modifier.weight(1f)) {
-                                Text(i.categoria, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(
-                                    (if (i.quantidade == 1) "1 arquivo movido" else "${i.quantidade} arquivos movidos") + " · " + tamanho(i.bytes),
-                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+        if (historico.organizacoes.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+            AtividadeRecente(historico.organizacoes, c, disco?.versao, vm)
         }
     }
-
-    itens.firstOrNull { it.categoria == aberta }?.let { ListaOrganizados(it, excluir = { a -> vm.excluirArquivos(it.categoria, a) }, renomear = { a, n -> vm.renomearArquivo(it.categoria, a, n) }, copiar = vm::copiarArquivos, mover = { a, d -> vm.moverArquivos(it.categoria, a, d) }, fechar = { aberta = null }) }
 
     if (escolherHora) DialogoHora(c.hora, c.minuto, { escolherHora = false }) { h, m ->
         vm.definirHorario(h, m)
@@ -226,18 +164,6 @@ private fun ResumoPorTipo(origens: List<OrigemOrganizada>, vm: OrganizadorViewMo
                 }
             }
         }
-    }
-}
-
-/** "Agora", "Hoje, 05:33", "Ontem, 06:00" ou "9 de nov., 06:00". */
-internal fun quando(contexto: android.content.Context, t: Long): String {
-    val agora = System.currentTimeMillis()
-    if (agora - t < 60_000) return "Agora"
-    val hora = DateUtils.formatDateTime(contexto, t, DateUtils.FORMAT_SHOW_TIME)
-    return when {
-        DateUtils.isToday(t) -> "Hoje, $hora"
-        DateUtils.isToday(t + DateUtils.DAY_IN_MILLIS) -> "Ontem, $hora"
-        else -> DateUtils.formatDateTime(contexto, t, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH) + ", $hora"
     }
 }
 

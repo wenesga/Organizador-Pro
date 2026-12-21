@@ -1,3 +1,4 @@
+// Guarda a configuração do app e lê as versões antigas dela.
 package com.organizadorpro.data
 
 import android.content.Context
@@ -10,27 +11,29 @@ import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 import org.json.JSONObject
 
-private val Context.dados by preferencesDataStore("organizador")
+internal val Context.dados by preferencesDataStore("organizador")
 
-/** Guarda a configuração e o último resultado em JSON no DataStore. */
+/** Guarda a configuração em JSON no DataStore. */
 class Repositorio(private val contexto: Context) {
 
     private val chaveConfig = stringPreferencesKey("config")
-    private val chaveResultado = stringPreferencesKey("resultado")
 
     val configuracao: Flow<Configuracao> = contexto.dados.data.map { p ->
         p[chaveConfig]?.let(::lerConfig) ?: configuracaoPadrao()
     }
 
-    val resultado: Flow<Resultado?> = contexto.dados.data.map { p -> p[chaveResultado]?.let(::lerResultado) }
-
     suspend fun config(): Configuracao = configuracao.first()
 
-    suspend fun alterar(mudanca: (Configuracao) -> Configuracao) {
+    /** Aplica a mudança e devolve a configuração de antes e a de depois. */
+    suspend fun alterar(mudanca: (Configuracao) -> Configuracao): Pair<Configuracao, Configuracao> {
+        var antes = configuracaoPadrao()
+        var depois = antes
         contexto.dados.edit { p ->
-            val atual = p[chaveConfig]?.let(::lerConfig) ?: configuracaoPadrao()
-            p[chaveConfig] = gravarConfig(mudanca(atual))
+            antes = p[chaveConfig]?.let(::lerConfig) ?: configuracaoPadrao()
+            depois = mudanca(antes)
+            p[chaveConfig] = gravarConfig(depois)
         }
+        return antes to depois
     }
 
     suspend fun exportar(): String = gravarConfig(config())
@@ -40,14 +43,6 @@ class Repositorio(private val contexto: Context) {
         val nova = lerConfig(texto) ?: return false
         alterar { nova }
         return true
-    }
-
-    suspend fun salvarResultado(r: Resultado) {
-        contexto.dados.edit { it[chaveResultado] = gravarResultado(r) }
-    }
-
-    suspend fun limparResultado() {
-        contexto.dados.edit { it.remove(chaveResultado) }
     }
 
     private fun gravarConfig(c: Configuracao): String = JSONObject().apply {
@@ -100,34 +95,6 @@ class Repositorio(private val contexto: Context) {
             corCheia = j.optBoolean("corCheia", true),
             fundoEscuro = runCatching { FundoEscuro.valueOf(j.optString("fundoEscuro").let { if (it == "ARDOSIA") "PETROLEO" else it }) }.getOrDefault(FundoEscuro.MARINHO),
         )
-    }.getOrNull()
-
-    private fun gravarResultado(r: Resultado) = JSONObject().apply {
-        put("quando", r.quando)
-        put("itens", JSONArray().apply {
-            r.itens.forEach { i ->
-                put(JSONObject().put("categoria", i.categoria).put("quantidade", i.quantidade).put("bytes", i.bytes)
-                    .put("arquivos", JSONArray().apply {
-                        i.arquivos.forEach { put(JSONObject().put("nome", it.nome).put("pasta", it.pasta)) }
-                    }))
-            }
-        })
-    }.toString()
-
-    private fun lerResultado(texto: String): Resultado? = runCatching {
-        val j = JSONObject(texto)
-        val a = j.getJSONArray("itens")
-        Resultado(j.getLong("quando"), (0 until a.length()).map { i ->
-            val o = a.getJSONObject(i)
-            val arq = o.optJSONArray("arquivos")
-            ItemResultado(
-                o.getString("categoria"), o.getInt("quantidade"), o.getLong("bytes"),
-                (0 until (arq?.length() ?: 0)).map { k ->
-                    val f = arq!!.getJSONObject(k)
-                    ArquivoMovido(f.getString("nome"), f.getString("pasta"))
-                },
-            )
-        })
     }.getOrNull()
 
     private fun JSONArray.strings() = (0 until length()).map { getString(it) }

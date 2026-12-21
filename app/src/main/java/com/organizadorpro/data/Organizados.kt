@@ -1,3 +1,4 @@
+// O que está no disco agora: arquivos soltos por organizar e o conteúdo das pastas organizadas.
 package com.organizadorpro.data
 
 import java.io.File
@@ -12,6 +13,19 @@ data class OrigemOrganizada(val titulo: String, val caminho: String, val pastas:
     /** Nome sem o parêntese: "Imagens (DCIM)" vira "Imagens". */
     val tituloCurto: String get() = titulo.substringBefore(" (")
 }
+
+/** Retrato do disco para as telas. [versao] muda a cada leitura, para a lista de uma pasta aberta recarregar. */
+data class EstadoDoDisco(val versao: Long, val soltos: Int, val recentes: Boolean, val origens: List<OrigemOrganizada>) {
+    val organizados: Int get() = origens.sumOf { it.quantidade }
+
+    /** Pastas do mesmo tipo de todos os destinos, somadas numa só, da maior para a menor. */
+    val porTipo: List<PastaOrganizada> get() = origens.flatMap { it.pastas }.groupBy { it.nome }.values
+        .map { l -> l.first().copy(quantidade = l.sumOf { it.quantidade }, bytes = l.sumOf { it.bytes }) }
+        .sortedByDescending { it.quantidade }
+}
+
+fun lerDisco(c: Configuracao, versao: Long): EstadoDoDisco =
+    planejar(c, System.currentTimeMillis()).let { EstadoDoDisco(versao, it.pendentes.size, it.recentes, origensOrganizadas(c)) }
 
 /** Nome amigável das pastas de sempre do Android, com o nome real entre parênteses. */
 fun tituloDaOrigem(caminho: String): String {
@@ -49,16 +63,3 @@ fun origensOrganizadas(c: Configuracao): List<OrigemOrganizada> {
 fun arquivosDaPasta(caminho: String): List<ArquivoMovido> =
     File(caminho).listFiles()?.filter { it.isFile }?.sortedBy { it.name.lowercase() }
         ?.map { ArquivoMovido(it.name, it.parent ?: caminho) }.orEmpty()
-
-/** "foto.jpg" vira "foto (1).jpg" se já existir. */
-fun nomeLivre(f: File): File {
-    if (!f.exists()) return f
-    val base = f.nameWithoutExtension
-    val ext = f.extension.let { if (it.isEmpty()) "" else ".$it" }
-    var i = 1
-    while (true) {
-        val c = File(f.parentFile, "$base ($i)$ext")
-        if (!c.exists()) return c
-        i++
-    }
-}

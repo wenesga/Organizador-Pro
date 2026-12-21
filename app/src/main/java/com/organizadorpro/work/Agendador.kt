@@ -1,3 +1,4 @@
+// Organização automática de todo dia e a notificação de quando termina.
 package com.organizadorpro.work
 
 import android.Manifest
@@ -8,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Environment
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -19,8 +21,11 @@ import androidx.work.WorkerParameters
 import com.organizadorpro.MainActivity
 import com.organizadorpro.R
 import com.organizadorpro.data.Configuracao
-import com.organizadorpro.data.Organizador
+import com.organizadorpro.data.Servico
 import com.organizadorpro.data.Repositorio
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
@@ -29,7 +34,12 @@ private const val CANAL = "organizacao"
 
 object Agendador {
     /** Marca a próxima execução no horário escolhido, ou cancela se o automático estiver desligado. */
-    fun atualizar(contexto: Context, c: Configuracao) {
+    fun atualizar(contexto: Context, c: Configuracao) = agendar(contexto, c, ExistingWorkPolicy.REPLACE)
+
+    /** Ao abrir o app: remarca só se o automático estiver ligado e sem nenhuma execução marcada. */
+    fun garantir(contexto: Context, c: Configuracao) = agendar(contexto, c, ExistingWorkPolicy.KEEP)
+
+    private fun agendar(contexto: Context, c: Configuracao, politica: ExistingWorkPolicy) {
         val wm = WorkManager.getInstance(contexto)
         if (!c.automatico) {
             wm.cancelUniqueWork(TRABALHO)
@@ -44,20 +54,25 @@ object Agendador {
         val pedido = OneTimeWorkRequestBuilder<TrabalhoOrganizar>()
             .setInitialDelay(alvo.timeInMillis - agora.timeInMillis, TimeUnit.MILLISECONDS)
             .build()
-        wm.enqueueUniqueWork(TRABALHO, ExistingWorkPolicy.REPLACE, pedido)
+        wm.enqueueUniqueWork(TRABALHO, politica, pedido)
     }
 }
 
 class TrabalhoOrganizar(contexto: Context, params: WorkerParameters) : CoroutineWorker(contexto, params) {
     override suspend fun doWork(): Result {
-        val repo = Repositorio(applicationContext)
-        val config = repo.config()
-        if (Environment.isExternalStorageManager()) {
-            val r = Organizador(applicationContext).organizar(config)
-            repo.salvarResultado(r)
-            if (config.notificar && r.total > 0) notificar(applicationContext, r.total)
+        try {
+            if (Environment.isExternalStorageManager()) {
+                val o = Servico(applicationContext).organizar()
+                if (Repositorio(applicationContext).config().notificar && o.total > 0) notificar(applicationContext, o.total)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("Organizador", "A organização automática falhou", e)
+        } finally {
+            // Mesmo com erro, a de amanhã precisa ficar marcada, e com a configuração de agora.
+            withContext(NonCancellable) { Agendador.atualizar(applicationContext, Repositorio(applicationContext).config()) }
         }
-        Agendador.atualizar(applicationContext, config)
         return Result.success()
     }
 }
