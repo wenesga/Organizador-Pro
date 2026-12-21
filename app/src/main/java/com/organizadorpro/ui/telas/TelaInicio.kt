@@ -333,8 +333,8 @@ private fun quando(contexto: android.content.Context, t: Long): String {
 @Composable
 private fun Anel(pct: Int, letra: androidx.compose.ui.graphics.Color) {
     val progresso by animateFloatAsState(pct / 100f, tween(700), label = "anel")
-    Box(Modifier.size(92.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(92.dp)) {
+    Box(Modifier.size(104.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(104.dp)) {
             val esp = 9.dp.toPx()
             val s = Size(size.width - esp, size.height - esp)
             val o = Offset(esp / 2, esp / 2)
