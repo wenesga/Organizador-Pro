@@ -208,7 +208,9 @@ private fun CartaoResumo(
     desfazer: () -> Unit,
 ) {
     val contexto = LocalContext.current
-    CartaoPadrao {
+    // Cartão principal: o tom do cartão com um toque da cor de destaque (vale nos dois estilos, claro e escuro).
+    val tom = androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.primary, 0.14f)
+    CartaoPadrao(cor = tom) {
         Column(
             Modifier.fillMaxWidth().padding(Espaco.xg),
             horizontalAlignment = Alignment.CenterHorizontally,
