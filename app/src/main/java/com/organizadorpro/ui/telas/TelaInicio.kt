@@ -279,7 +279,7 @@ private fun ResumoPorTipo(c: Configuracao, resultado: Resultado?, vm: Organizado
         androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(Espaco.m)) {
             items(items = origens, key = { it.caminho }) { o ->
                 val (fundo, destaque) = corCategoria(origens.indexOf(o))
-                CartaoPadrao(modifier = Modifier.width(132.dp), aoTocar = verArquivos) {
+                CartaoPadrao(modifier = Modifier.width(132.dp), aoTocar = { vm.abrirOrigem.value = o.caminho; verArquivos() }) {
                     Column(Modifier.fillMaxWidth().padding(vertical = Espaco.g, horizontal = Espaco.m), horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).background(fundo), contentAlignment = Alignment.Center) {
                             Icon(Icons.Outlined.Folder, contentDescription = null, tint = destaque)

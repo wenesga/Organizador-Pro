@@ -42,6 +42,9 @@ class OrganizadorViewModel(app: Application) : AndroidViewModel(app) {
     private val _alteracoes = MutableStateFlow(0)
     val alteracoes = _alteracoes.asStateFlow()
 
+    /** Pasta de origem que a aba Arquivos deve abrir (pedida pelo Início); a aba zera depois de abrir. */
+    val abrirOrigem = MutableStateFlow<String?>(null)
+
     private val _organizando = MutableStateFlow(false)
     val organizando = _organizando.asStateFlow()
 

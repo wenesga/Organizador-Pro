@@ -70,6 +70,12 @@ fun TelaArquivos(c: Configuracao, ativa: Boolean, vm: OrganizadorViewModel, bloq
     val origem = origens.firstOrNull { it.caminho == origemSel }
     val pasta = origem?.pastas?.firstOrNull { it.caminho == pastaSel }
 
+    // O Início pede para abrir direto numa pasta de origem.
+    val pedida by vm.abrirOrigem.collectAsStateWithLifecycle()
+    LaunchedEffect(pedida) {
+        pedida?.let { origemSel = it; pastaSel = null; vm.abrirOrigem.value = null }
+    }
+
     // Dentro de uma pasta, o deslize de abas é desligado: um toque com movimento para o lado levava para outra aba.
     LaunchedEffect(ativa, pasta != null) { bloquearDeslize(ativa && pasta != null) }
     DisposableEffect(Unit) { onDispose { bloquearDeslize(false); aoBarra(null) } }
