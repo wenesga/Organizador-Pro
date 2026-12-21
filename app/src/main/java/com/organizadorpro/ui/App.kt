@@ -27,6 +27,8 @@ import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.RuleFolder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -125,7 +127,10 @@ fun App(vm: OrganizadorViewModel = viewModel()) {
         snackbarHost = { SnackbarHost(snack) },
         bottomBar = {
             val barra = barraInferior
-            if (barra != null) barra() else NavigationBar {
+            if (barra != null) barra() else NavigationBar(
+                // Branca no claro, como os cartões; no escuro, o tom padrão.
+                containerColor = with(MaterialTheme.colorScheme) { if (background.luminance() > 0.5f) surfaceContainerHigh else surfaceContainer },
+            ) {
                 Aba.entries.forEach { a ->
                     NavigationBarItem(
                         selected = aba == a,
