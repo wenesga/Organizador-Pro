@@ -162,7 +162,7 @@ fun App(vm: OrganizadorViewModel = viewModel()) {
             flingBehavior = PagerDefaults.flingBehavior(state = paginas, snapPositionalThreshold = 0.25f),
         ) { pagina ->
             when (Aba.entries[pagina]) {
-                Aba.INICIO -> TelaInicio(c, resultado, permissao, organizando, vm) { configAberta = true }
+                Aba.INICIO -> TelaInicio(c, resultado, permissao, organizando, vm, { mudar(Aba.ARQUIVOS) }) { configAberta = true }
                 Aba.CATEGORIAS -> TelaCategorias(c, espaco, vm) { configAberta = true }
                 Aba.PASTAS -> TelaPastas(c, permissao, vm) { configAberta = true }
                 Aba.ARQUIVOS -> TelaArquivos(c, aba == Aba.ARQUIVOS, vm, { deslizeLivre = !it }, { barraInferior = it }, { configAberta = true })

@@ -61,6 +61,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.organizadorpro.data.Configuracao
+import com.organizadorpro.data.origensOrganizadas
+import com.organizadorpro.data.OrigemOrganizada
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import com.organizadorpro.data.idDoTipo
 import com.organizadorpro.data.Resultado
 import com.organizadorpro.ui.CaixaDialogo
@@ -81,6 +87,7 @@ fun TelaInicio(
     permissao: Boolean,
     organizando: Boolean,
     vm: OrganizadorViewModel,
+    verArquivos: () -> Unit,
     abrirConfig: () -> Unit,
 ) {
     var escolherHora by rememberSaveable { mutableStateOf(false) }
@@ -107,29 +114,7 @@ fun TelaInicio(
             val podeDesfazer by vm.podeDesfazer.collectAsStateWithLifecycle()
             CartaoResumo(c, resultado, permissao, organizando, vm::organizar, podeDesfazer && !organizando, vm::desfazer)
         }
-        items(itens, key = { it.categoria }) { i ->
-            val cat = c.categorias.firstOrNull { it.nome == i.categoria }
-            val (fundo, destaque) = corCategoria(cat?.cor ?: COR_OUTROS)
-            CartaoPadrao(cor = fundo, aoTocar = { if (i.arquivos.isNotEmpty()) aberta = i.categoria }) {
-                Column(Modifier.padding(Espaco.gg)) {
-                    if (cat == null) Icon(ICONE_OUTROS, contentDescription = null, tint = destaque) else IconeCategoria(cat.icone, destaque, fundo = fundo)
-                    Spacer(Modifier.height(Espaco.m))
-                    Text("${i.quantidade}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Medium)
-                    Text(
-                        i.categoria,
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        tamanho(i.bytes),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
+        item(span = { GridItemSpan(maxLineSpan) }) { ResumoPorTipo(c, resultado, vm, verArquivos) }
         item(span = { GridItemSpan(maxLineSpan) }) {
             CartaoPadrao {
                 Row(
@@ -184,6 +169,32 @@ fun TelaInicio(
                             )
                         }
                     }
+                }
+            }
+        }
+        if (itens.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+            Text("Última organização", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = Espaco.p))
+        }
+        items(itens, key = { it.categoria }) { i ->
+            val cat = c.categorias.firstOrNull { it.nome == i.categoria }
+            val (fundo, destaque) = corCategoria(cat?.cor ?: COR_OUTROS)
+            CartaoPadrao(cor = fundo, aoTocar = { if (i.arquivos.isNotEmpty()) aberta = i.categoria }) {
+                Column(Modifier.padding(Espaco.gg)) {
+                    if (cat == null) Icon(ICONE_OUTROS, contentDescription = null, tint = destaque) else IconeCategoria(cat.icone, destaque, fundo = fundo)
+                    Spacer(Modifier.height(Espaco.m))
+                    Text("${i.quantidade}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Medium)
+                    Text(
+                        i.categoria,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        tamanho(i.bytes),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
                 }
             }
         }
@@ -246,6 +257,40 @@ private fun CartaoResumo(
                 color = letra,
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+    }
+}
+
+/** As pastas que já têm arquivos organizados, as mesmas da aba Arquivos, em cartões que rolam de lado. */
+@Composable
+private fun ResumoPorTipo(c: Configuracao, resultado: Resultado?, vm: OrganizadorViewModel, verArquivos: () -> Unit) {
+    val alteracoes by vm.alteracoes.collectAsStateWithLifecycle()
+    val origens by androidx.compose.runtime.produceState(emptyList<OrigemOrganizada>(), c, resultado, alteracoes) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { origensOrganizadas(c) }
+    }
+    if (origens.isEmpty()) return
+    Column {
+        Row(Modifier.fillMaxWidth().padding(horizontal = Espaco.p), verticalAlignment = Alignment.CenterVertically) {
+            Text("Organizados", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text("Ver tudo", style = MaterialTheme.typography.labelLarge, color = com.wenes.tema.textoDestaque(),
+                modifier = Modifier.clickable(onClick = verArquivos).padding(vertical = Espaco.p))
+        }
+        Spacer(Modifier.height(Espaco.m))
+        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(Espaco.m)) {
+            items(items = origens, key = { it.caminho }) { o ->
+                val (fundo, destaque) = corCategoria(origens.indexOf(o))
+                CartaoPadrao(modifier = Modifier.width(132.dp), aoTocar = verArquivos) {
+                    Column(Modifier.fillMaxWidth().padding(vertical = Espaco.g, horizontal = Espaco.m), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).background(fundo), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Outlined.Folder, contentDescription = null, tint = destaque)
+                        }
+                        Spacer(Modifier.height(Espaco.m))
+                        Text("${o.quantidade}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                        Text(o.titulo, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(tamanho(o.pastas.sumOf { it.bytes }), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    }
+                }
+            }
         }
     }
 }
