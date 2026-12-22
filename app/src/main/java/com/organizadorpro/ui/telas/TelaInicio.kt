@@ -1,10 +1,10 @@
 // Tela Início: cartão principal, pastas organizadas, organização automática e atividade recente.
 package com.organizadorpro.ui.telas
 
-import com.wenes.tema.CartaoPadrao
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,7 +20,9 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Settings
@@ -35,22 +37,25 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.organizadorpro.data.Configuracao
-import com.organizadorpro.data.OrigemOrganizada
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.foundation.lazy.items
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.background
 import com.organizadorpro.data.EstadoDoDisco
 import com.organizadorpro.data.Historico
+import com.organizadorpro.data.OrigemOrganizada
 import com.organizadorpro.ui.CaixaDialogo
 import com.organizadorpro.ui.ICONE_OUTROS
 import com.organizadorpro.ui.IconeCategoria
@@ -59,6 +64,7 @@ import com.organizadorpro.ui.icone
 import com.organizadorpro.ui.tamanho
 import com.organizadorpro.ui.theme.Espaco
 import com.organizadorpro.ui.theme.corCategoria
+import com.wenes.tema.CartaoPadrao
 
 @Composable
 fun TelaInicio(
@@ -139,7 +145,13 @@ private fun ResumoPorTipo(origens: List<OrigemOrganizada>, vm: OrganizadorViewMo
                 modifier = Modifier.clickable(onClick = verArquivos).padding(vertical = Espaco.p))
         }
         Spacer(Modifier.height(Espaco.m))
-        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(Espaco.m)) {
+        val rolagem = androidx.compose.foundation.lazy.rememberLazyListState()
+        val prender = remember(rolagem) { prenderNaFileira { rolagem.canScrollForward || rolagem.canScrollBackward } }
+        androidx.compose.foundation.lazy.LazyRow(
+            modifier = Modifier.nestedScroll(prender),
+            state = rolagem,
+            horizontalArrangement = Arrangement.spacedBy(Espaco.m),
+        ) {
             items(items = origens, key = { it.caminho }) { o ->
                 val (fundo, destaque) = corCategoria(origens.indexOf(o))
                 CartaoPadrao(modifier = Modifier.width(132.dp), aoTocar = { vm.abrirOrigem.value = o.caminho; verArquivos() }) {
@@ -165,6 +177,15 @@ private fun ResumoPorTipo(origens: List<OrigemOrganizada>, vm: OrganizadorViewMo
             }
         }
     }
+}
+
+/** O que sobra do arraste nas pontas da fileira fica nela, para não trocar de aba. Sem o que rolar, o arraste passa. */
+private fun prenderNaFileira(rola: () -> Boolean) = object : NestedScrollConnection {
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource) =
+        if (rola()) Offset(available.x, 0f) else Offset.Zero
+
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity) =
+        if (rola()) Velocity(available.x, 0f) else Velocity.Zero
 }
 
 @Composable
