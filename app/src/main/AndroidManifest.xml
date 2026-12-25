@@ -11,6 +11,8 @@
     <queries>
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
+        <!-- Mosaico: abre as fotos e os vídeos. -->
+        <package android:name="com.wenes.abrirfoto" />
     </queries>
 
     <application

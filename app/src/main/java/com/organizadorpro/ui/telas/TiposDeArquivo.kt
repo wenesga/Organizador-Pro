@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Android
@@ -131,20 +130,6 @@ internal fun primeiraPaginaPdf(f: File): android.graphics.Bitmap? {
     } finally {
         pfd.close()
     }
-}
-
-/** Abre o arquivo pelo seletor normal do sistema (que cuida do "Sempre / Só uma vez"). */
-internal fun abrirArquivo(contexto: android.content.Context, a: ArquivoMovido) {
-    val f = File(a.pasta, a.nome)
-    if (!f.isFile) {
-        Toast.makeText(contexto, "Arquivo não encontrado", Toast.LENGTH_SHORT).show()
-        return
-    }
-    val uri = FileProvider.getUriForFile(contexto, "${contexto.packageName}.arquivos", f)
-    val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(f.extension.lowercase()) ?: "*/*"
-    val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    runCatching { contexto.startActivity(intent) }
-        .onFailure { Toast.makeText(contexto, "Nenhum app abre este arquivo", Toast.LENGTH_SHORT).show() }
 }
 
 /** Ícone da lista: o do próprio app para APK, o desenho para SVG, anel com o "µ" para torrent e o ícone cinza do Material para o resto. */
