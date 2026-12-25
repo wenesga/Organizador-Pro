@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 internal val EXT_IMAGEM = setOf("jpg", "jpeg", "png", "gif", "webp", "bmp", "heic", "heif", "avif")
@@ -58,7 +59,7 @@ internal fun iconeDoTipo(nome: String): androidx.compose.ui.graphics.vector.Imag
         ext in setOf("apk", "apks", "xapk") -> com.organizadorpro.ui.icone("aplicativo")
         ext in EXT_LEGENDA -> com.organizadorpro.ui.icone("legenda")
         ext in EXT_DOCUMENTO -> com.organizadorpro.ui.icone("documento")
-        ehImagem(nome) -> com.organizadorpro.ui.icone("imagem")
+        ehImagem(nome) || ehSvg(nome) -> com.organizadorpro.ui.icone("imagem")
         ehVideo(nome) -> com.organizadorpro.ui.icone("video")
         ehAudio(nome) -> com.organizadorpro.ui.icone("musica")
         else -> Icons.Outlined.InsertDriveFile
@@ -66,13 +67,13 @@ internal fun iconeDoTipo(nome: String): androidx.compose.ui.graphics.vector.Imag
 }
 
 internal fun ehPdf(nome: String) = nome.substringAfterLast('.', "").lowercase() == "pdf"
-internal fun temMiniatura(nome: String) = ehImagem(nome) || ehVideo(nome) || ehAudio(nome) || ehPdf(nome)
+internal fun temMiniatura(nome: String) = ehImagem(nome) || ehVideo(nome) || ehAudio(nome) || ehPdf(nome) || ehSvg(nome)
 
 internal val cacheMiniaturas = object : android.util.LruCache<String, android.graphics.Bitmap>(80) {}
 
 /** Miniatura do arquivo, carregada fora da tela principal; sem miniatura, mostra um ícone de arquivo. */
 @Composable
-internal fun Miniatura(a: ArquivoMovido) {
+internal fun Miniatura(a: ArquivoMovido, margemDoIcone: Dp = 28.dp) {
     val caminho = a.pasta + "/" + a.nome
     val bmp by produceState<android.graphics.Bitmap?>(cacheMiniaturas.get(caminho), caminho) {
         if (value == null) value = withContext(Dispatchers.IO) {
@@ -84,6 +85,7 @@ internal fun Miniatura(a: ArquivoMovido) {
                     ehVideo(a.nome) -> android.media.ThumbnailUtils.createVideoThumbnail(f, t, null)
                     ehAudio(a.nome) -> capaDoAudio(f)
                     ehPdf(a.nome) -> primeiraPaginaPdf(f)
+                    ehSvg(a.nome) -> desenharSvg(f, t.width)
                     else -> null
                 }
             }.getOrNull()?.also { cacheMiniaturas.put(caminho, it) }
@@ -93,7 +95,7 @@ internal fun Miniatura(a: ArquivoMovido) {
     if (b != null) Image(b.asImageBitmap(), contentDescription = a.nome, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
     else Icon(
         iconeDoTipo(a.nome), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.fillMaxSize().padding(28.dp),
+        modifier = Modifier.fillMaxSize().padding(margemDoIcone),
     )
 }
 
@@ -145,7 +147,7 @@ internal fun abrirArquivo(contexto: android.content.Context, a: ArquivoMovido) {
         .onFailure { Toast.makeText(contexto, "Nenhum app abre este arquivo", Toast.LENGTH_SHORT).show() }
 }
 
-/** Ícone da lista: o do próprio app para APK, anel com o "µ" para torrent e o ícone cinza do Material para o resto. */
+/** Ícone da lista: o do próprio app para APK, o desenho para SVG, anel com o "µ" para torrent e o ícone cinza do Material para o resto. */
 @Composable
 internal fun IconeTipo(a: ArquivoMovido) {
     val nome = a.nome
@@ -157,6 +159,8 @@ internal fun IconeTipo(a: ArquivoMovido) {
         val ic = info?.icone
         if (ic != null) Image(ic, contentDescription = null, modifier = Modifier.size(44.dp).clip(forma))
         else CaixaDoIcone(forma) { Icon(Icons.Outlined.Android, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+    } else if (ehSvg(nome)) {
+        CaixaDoIcone(forma) { Miniatura(a, margemDoIcone = 10.dp) }
     } else if (nome.substringAfterLast('.', "").lowercase() == "torrent") {
         CaixaDoIcone(forma) { com.organizadorpro.ui.IconeCategoria("torrent", MaterialTheme.colorScheme.onSurfaceVariant) }
     } else {
